@@ -41,6 +41,15 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
                         <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,16" />
+                        <StackPanel Margin="0,0,0,12" Visibility="{Binding ShowsPlayers, Converter={StaticResource Vis}}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PlayersText}" FontWeight="SemiBold" />
+                                <TextBlock Text="{s:Tr ProfilePlayers}" Foreground="{StaticResource SmokeDimBrush}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding PlayerNames}" Foreground="{StaticResource SmokeDimBrush}" FontSize="12"
+                                       TextWrapping="Wrap" MaxHeight="64" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" ToolTip="{Binding PlayerNames}"
+                                       Visibility="{Binding PlayerNames, Converter={StaticResource Vis}}" />
+                        </StackPanel>
                         <DockPanel Margin="0,0,0,12">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Cpu}" FontWeight="SemiBold" />
                             <TextBlock Text="CPU" Foreground="{StaticResource SmokeDimBrush}" />

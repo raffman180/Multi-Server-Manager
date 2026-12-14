@@ -81,6 +81,13 @@ static class J
 
     public static string Number(double d) => d.ToString("0.##", CultureInfo.CurrentCulture);
 
+    /// <summary>"2 / 6" for a running profile that reports players; null when the game has no player info or it is still unknown.</summary>
+    public static string? ProfilePlayers(JsonObject p)
+    {
+        if (!Bool(p["running"]) || !Bool(p["showsPlayers"]) || Num(p["players"]) is not { } count) return null;
+        return Num(p["maxPlayers"]) is { } max ? $"{count:0} / {max:0}" : $"{count:0}";
+    }
+
     public static string Uptime(DateTime? since)
     {
         if (since is not { } s) return "—";

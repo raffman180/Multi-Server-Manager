@@ -361,6 +361,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
             saved |= ProfileServer.IsSaveCompleted(line);
         }
         RunAutomation(now, saved);
+        UpdatePlayers(now);
         if (!showMetrics) return;
         var text = string.Join(Environment.NewLine, _log);
         if (LogText != text) LogText = text;
@@ -376,6 +377,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
     {
         if (IsDragonwilds && GameProfiles.DragonwildsWorldFromLog(line) is { } world)
             WorldForSearch = _loadedDragonwildsWorld = world;
+        FeedPlayerLog(line);
         _log.Enqueue(line);
         while (_log.Count > 500) _log.Dequeue();
     }
@@ -425,6 +427,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
         State = ServerState.Starting;
         _loadedDragonwildsWorld = null;
         UpdatePorts();
+        ResetPlayers();
         await Task.Run(() => _server.Start(Profile));
         _wantRunning = true;
         Stuck = false;
@@ -1035,6 +1038,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
         Stuck = false;
         Running = true;
         State = ServerState.Online;
+        RebuildPlayersAfterAdopt();
         Append(Loc.T($"Laufenden Server übernommen (PID {process.Id}).", $"Took over the running server (PID {process.Id})."));
         if (_server.HasOwnWindow)
             Append(Loc.T("Dieser Server wurde außerhalb des Managers mit eigenem Konsolenfenster gestartet. Stoppe ihn einmal und starte ihn hier, dann läuft er ohne Fenster und die Ausgabe erscheint nur im Manager.",

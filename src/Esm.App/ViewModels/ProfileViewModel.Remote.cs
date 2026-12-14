@@ -19,6 +19,7 @@ public sealed partial class ProfileViewModel
     internal JsonObject RemoteSummary()
     {
         var sample = Running ? _server.Sample() : null;
+        var players = ShowsPlayers ? Players : null;
         return new JsonObject
         {
             ["id"] = RemoteId,
@@ -44,6 +45,10 @@ public sealed partial class ProfileViewModel
             ["canStop"] = CanStop,
             ["canBackup"] = CanBackup,
             ["hasMods"] = HasModsPage,
+            ["showsPlayers"] = ShowsPlayers,
+            ["players"] = players?.Count,
+            ["maxPlayers"] = players?.Max,
+            ["playerList"] = players is null ? null : Wire.Players(players.Known),
         };
     }
 

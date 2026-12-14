@@ -44,6 +44,7 @@ public static class Strings
         ["ProfileNoConfig"] = ("Trage in den Einstellungen den Pfad zur Konfigurationsdatei ein.", "Set the configuration file path in Settings."),
         ["ProfileState"] = ("Status", "Status"),
         ["ProfileUptime"] = ("Laufzeit", "Uptime"),
+        ["ProfilePlayers"] = ("Spieler", "Players"),
         ["ProfilePorts"] = ("Ports", "Ports"),
         ["ProfilePublicWorld"] = ("Weltname für Public", "World name for Public"),
         ["ProfileLog"] = ("Serverprotokoll", "Server log"),

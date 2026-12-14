@@ -232,7 +232,7 @@ sealed class ProfileScreen(MainActivity a, string id) : ServerScreen(a)
     JsonObject _p = [];
     Button _start = null!, _stop = null!, _restart = null!, _backup = null!, _skip = null!;
     LinearLayout _menu = null!;
-    bool _hasMods;
+    bool _hasMods, _showsPlayers;
 
     public override View Build()
     {
@@ -277,8 +277,12 @@ sealed class ProfileScreen(MainActivity a, string id) : ServerScreen(a)
     {
         _menu.RemoveAllViews();
         _hasMods = J.Bool(_p["hasMods"]);
+        _showsPlayers = J.Bool(_p["showsPlayers"]);
         MenuRow(_menu, Tr.T("Protokoll", "Log"), Tr.T("Ausgabe des Servers", "Output of the server"),
             () => A.Show(new LogScreen(A, J.Str(_p["name"]), id)));
+        if (J.Bool(_p["showsPlayers"]))
+            MenuRow(_menu, Tr.T("Spieler", "Players"), Tr.T("Wer gerade online ist", "Who is online right now"),
+                () => A.Show(new PlayersScreen(A, id, J.Str(_p["name"]))));
         if (!S.Full) return;
         MenuRow(_menu, Tr.T("Einstellungen", "Settings"), Tr.T("Spiel-Einstellungen und Automatik", "Game settings and automation"),
             () => A.Show(new ProfileSettingsScreen(A, id, J.Str(_p["name"]))));
@@ -305,7 +309,7 @@ sealed class ProfileScreen(MainActivity a, string id) : ServerScreen(a)
             {
                 S.UpdateProfile(summary);
                 _p = summary;
-                if (J.Bool(_p["hasMods"]) != _hasMods) BuildMenu();
+                if (J.Bool(_p["hasMods"]) != _hasMods || J.Bool(_p["showsPlayers"]) != _showsPlayers) BuildMenu();
                 Refresh();
             }
         });
@@ -322,6 +326,7 @@ sealed class ProfileScreen(MainActivity a, string id) : ServerScreen(a)
         SetState(J.Str(_p["stateText"], Ui.StateText(state)), Pal.ForState(state, trouble));
         SetFacts(
             (Tr.T("Läuft seit", "Running for"), running ? J.Uptime(J.Time(_p["startedAt"])) : null),
+            (Tr.T("Spieler", "Players"), J.ProfilePlayers(_p) ?? (running && J.Bool(_p["showsPlayers"]) ? Tr.T("wird ermittelt …", "checking …") : null)),
             ("CPU", running ? Cpu(_p["cpu"]) : null),
             ("RAM", running && J.Num(_p["ram"]) is { } ram ? J.Bytes(ram) : null),
             ("Ports", J.Str(_p["ports"])),
@@ -404,15 +409,18 @@ sealed class LogScreen(MainActivity a, string name, string? profileId) : Screen(
     }
 }
 
-/// <summary>Who is online on the Enshrouded server.</summary>
-sealed class PlayersScreen(MainActivity a) : Screen(a)
+/// <summary>Who is online: on the Enshrouded server (no profile id) or on a profile server.</summary>
+sealed class PlayersScreen(MainActivity a, string? profileId = null, string? profileName = null) : Screen(a)
 {
     LinearLayout _list = null!;
+    bool _online, _known;
+    int _count;
+    List<(string Name, DateTime Since)> _players = [];
 
     public override View Build()
     {
         var root = Ui.Column();
-        root.AddView(Header(Tr.T("Spieler", "Players"), S.EnshroudedName, back: true, out _, out _));
+        root.AddView(Header(Tr.T("Spieler", "Players"), profileName ?? S.EnshroudedName, back: true, out _, out _));
         _list = Ui.Column();
         root.AddView(Ui.Scroll(_list, padTop: 4), Ui.Lp(Ui.Match, 0, 1));
         return root;
@@ -420,7 +428,22 @@ sealed class PlayersScreen(MainActivity a) : Screen(a)
 
     public override void Shown() => Every(5000, async () =>
     {
-        if (S.State == "Online") S.Players = Session.ParsePlayers(await S.Ask("players", null, 20));
+        if (profileId is null)
+        {
+            if (S.State == "Online") S.Players = Session.ParsePlayers(await S.Ask("players", null, 20));
+            _online = S.State == "Online";
+            _known = true;
+            _players = S.Players;
+            _count = _players.Count;
+        }
+        else if (await S.Ask("p.get", new JsonObject { ["id"] = profileId }, 20) is JsonObject p && p["id"] is not null)
+        {
+            S.UpdateProfile(p);
+            _online = J.Bool(p["running"]);
+            _known = J.Num(p["players"]) is not null;
+            _players = Session.ParsePlayers(p["playerList"]);
+            _count = (int)(J.Num(p["players"]) ?? _players.Count);
+        }
         Render();
     });
 
@@ -428,17 +451,25 @@ sealed class PlayersScreen(MainActivity a) : Screen(a)
     {
         if (!Live) return;
         _list.RemoveAllViews();
-        if (S.State != "Online")
+        if (!_online)
         {
             _list.AddView(Ui.Muted(Tr.T("Der Server ist nicht online.", "The server is not online.")));
             return;
         }
-        if (S.Players.Count == 0)
+        if (!_known)
+        {
+            _list.AddView(Ui.Muted(Tr.T("Die Spieler werden noch ermittelt …", "Still checking who is online …")));
+            return;
+        }
+        if (_count == 0)
         {
             _list.AddView(Ui.Muted(Tr.T("Gerade ist niemand online.", "Nobody is online right now.")));
             return;
         }
-        foreach (var (name, since) in S.Players.OrderBy(p => p.Since))
+        var unnamed = _count - _players.Count;
+        if (unnamed > 0)
+            _list.AddView(Ui.Muted(Tr.T($"{_count} Spieler online, davon {unnamed} ohne sichtbaren Namen.", $"{_count} players online, {unnamed} without a visible name.")), Ui.Lp(bottom: 8));
+        foreach (var (name, since) in _players.OrderBy(p => p.Since))
         {
             var row = Ui.Row();
             row.Background = Ui.Round(Pal.Surface, 14);

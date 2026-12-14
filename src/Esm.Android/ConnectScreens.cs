@@ -284,10 +284,12 @@ sealed class ListScreen(MainActivity a) : Screen(a)
             var state = J.Str(p["state"], "Offline");
             var started = J.Time(p["startedAt"]);
             var running = J.Bool(p["running"]);
+            var players = J.Num(p["players"]);
             var line = () => string.Join(" · ", new[]
             {
                 J.Str(p["gameName"]),
                 J.Str(p["stateText"], Ui.StateText(state)),
+                running && J.Bool(p["showsPlayers"]) && players is { } n ? Tr.T($"{n:0} Spieler", $"{n:0} players") : null,
                 running && started is not null ? J.Uptime(started) : null,
             }.Where(x => !string.IsNullOrEmpty(x)));
             AddCard(J.Str(p["name"]), line!, Pal.ForState(state, J.Bool(p["error"]) || J.Bool(p["stuck"])), () => A.Show(new ProfileScreen(A, id)));
