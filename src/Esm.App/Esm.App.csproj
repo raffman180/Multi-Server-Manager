@@ -10,7 +10,7 @@
     <RootNamespace>Esm.App</RootNamespace>
     <AssemblyName>Multi Server Manager</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>3.3.0</Version>
+    <Version>1.0.0</Version>
     <Product>Multi Server Manager [RM]</Product>
     <Company>RM</Company>
     <Description>Manager for dedicated game servers</Description>
