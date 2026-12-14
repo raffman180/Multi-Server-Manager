@@ -1,0 +1,375 @@
+<UserControl x:Class="Esm.App.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:s="clr-namespace:Esm.App.Services"
+             xmlns:v="clr-namespace:Esm.App.Views">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="40,8,40,32" MaxWidth="980" HorizontalAlignment="Left">
+            <TextBlock Text="{s:Tr NavSettings}" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{s:Tr SettingsLead}" Style="{StaticResource PageLead}" />
+            <TextBlock Text="{s:Tr SettingsClientNote}" Style="{StaticResource RowHint}" Margin="0,-8,0,8"
+                       Visibility="{Binding IsClient, Converter={StaticResource Vis}}" />
+
+            <!-- ===== server ===== -->
+            <TextBlock Text="{s:Tr SecServer}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetName}">
+                        <v:SettingRow.Footer>
+                            <TextBlock Style="{StaticResource RowHint}">
+                                <Run Text="{s:Tr SetNameHint}" /><Run Text=" " /><Run Text="{Binding FinalServerName, Mode=OneWay}" Foreground="{StaticResource FlameBrush}" />
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:TextBox Width="320" Text="{Binding ServerName, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetSlots}" Description="{s:Tr SetSlotsHint}">
+                        <ui:NumberBox Width="140" Minimum="1" Maximum="16" MaxDecimalPlaces="0" SmallChange="1"
+                                      Value="{Binding MaxPlayers, Converter={StaticResource IntDbl}, UpdateSourceTrigger=PropertyChanged}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetTags}" Description="{s:Tr SetTagsHint}" />
+                    <ItemsControl ItemsSource="{Binding Tags}" Margin="20,0,20,12" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding IsOn}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== chat ===== -->
+            <TextBlock Text="{s:Tr SecChat}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetTextChat}" Description="{s:Tr SetTextChatHint}">
+                        <ui:ToggleSwitch IsChecked="{Binding EnableTextChat}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetVoiceChat}" Description="{s:Tr SetVoiceChatHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox Width="150" Margin="0,0,16,0" ItemsSource="{Binding VoiceChatModes}" SelectedItem="{Binding VoiceChatMode}"
+                                      IsEnabled="{Binding EnableVoiceChat}" />
+                            <ui:ToggleSwitch IsChecked="{Binding EnableVoiceChat}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== network ===== -->
+            <TextBlock Text="{s:Tr SecNetwork}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetPort}" Description="{s:Tr SetPortHint}">
+                        <ui:NumberBox Width="160" Minimum="1" Maximum="65535" MaxDecimalPlaces="0" SmallChange="1"
+                                      Value="{Binding QueryPort, Converter={StaticResource IntDbl}, UpdateSourceTrigger=LostFocus}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetFirewall}" Description="{s:Tr SetFirewallHint}">
+                        <v:SettingRow.Footer>
+                            <TextBlock FontSize="12.5">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{s:Tr FirewallUnknown}" />
+                                        <Setter Property="Foreground" Value="{StaticResource SmokeMutedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FirewallRuleExists}" Value="True">
+                                                <Setter Property="Text" Value="{s:Tr FirewallOk}" />
+                                                <Setter Property="Foreground" Value="{StaticResource FlameBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding FirewallRuleExists}" Value="False">
+                                                <Setter Property="Text" Value="{s:Tr FirewallMissing}" />
+                                                <Setter Property="Foreground" Value="{StaticResource ShroudTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:Button Style="{StaticResource AshButton}" Command="{Binding AddFirewallRuleCommand}"
+                                   Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Shield24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr FirewallButton}" /></StackPanel>
+                        </ui:Button>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetPublic}" Description="{s:Tr SetPublicHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox Width="260" Text="{Binding PublicIP, UpdateSourceTrigger=LostFocus}" PlaceholderText="{s:Tr SetPublicPlaceholder}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SetPublicFetch}" Command="{Binding FetchPublicIpCommand}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetBind}" Description="{s:Tr SetBindHint}">
+                        <ui:TextBox Width="200" Text="{Binding BindIP, UpdateSourceTrigger=LostFocus}" />
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== automation ===== -->
+            <TextBlock Text="{s:Tr SecAuto}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetAutoUpdate}" Description="{s:Tr SetAutoUpdateHint}">
+                        <ui:ToggleSwitch IsChecked="{Binding AutoUpdateGame}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetCrash}" Description="{s:Tr SetCrashHint}">
+                        <ui:ToggleSwitch IsChecked="{Binding AutoRestartOnCrash}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetDaily}" Description="{s:Tr SetDailyHint}">
+                        <v:SettingRow.Footer>
+                            <TextBlock Text="{Binding DailyRestartInfo}" FontSize="12.5">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource FlameBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DailyRestartTimeInvalid}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource CoalRedTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox Width="90" Margin="0,0,16,0" Text="{Binding DailyRestartTime, UpdateSourceTrigger=LostFocus}"
+                                        IsEnabled="{Binding DailyRestartEnabled}" AutomationProperties.Name="{s:Tr SetDailyTime}" />
+                            <ui:ToggleSwitch IsChecked="{Binding DailyRestartEnabled}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetAutoStart}" Description="{s:Tr SetAutoStartHint}">
+                        <ui:ToggleSwitch IsChecked="{Binding AutoStartServer}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetWinStart}" Description="{s:Tr SetWinStartHint}"
+                                  Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                        <v:SettingRow.Footer>
+                            <TextBlock Foreground="{StaticResource ShroudTextBrush}" FontSize="12.5" TextWrapping="Wrap"
+                                       Visibility="{Binding AutostartOtherTarget, Converter={StaticResource Vis}}">
+                                <Run Text="{s:Tr SetWinStartOther}" /><Run Text=" " /><Run Text="{Binding AutostartOtherTarget, Mode=OneWay}" />
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:ToggleSwitch IsChecked="{Binding WindowsAutostart}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetTray}" Description="{s:Tr SetTrayHint}"
+                                  Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                        <ui:ToggleSwitch IsChecked="{Binding CloseToTray}" />
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== backups ===== -->
+            <TextBlock Text="{s:Tr SecBackups}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetBackupInterval}" Description="{s:Tr SetBackupIntervalHint}">
+                        <ui:NumberBox Width="140" Minimum="0" Maximum="1440" MaxDecimalPlaces="0" SmallChange="15"
+                                      Value="{Binding BackupIntervalMinutes, Converter={StaticResource IntDbl}, UpdateSourceTrigger=LostFocus}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetBackupCount}" Description="{s:Tr SetBackupCountHint}">
+                        <ui:NumberBox Width="140" Minimum="0" Maximum="1000" MaxDecimalPlaces="0" SmallChange="1"
+                                      Value="{Binding MaxBackups, Converter={StaticResource IntDbl}, UpdateSourceTrigger=LostFocus}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetBackupDays}" Description="{s:Tr SetBackupDaysHint}">
+                        <ui:NumberBox Width="140" Minimum="0" Maximum="3650" MaxDecimalPlaces="0" SmallChange="1"
+                                      Value="{Binding MaxBackupDays, Converter={StaticResource IntDbl}, UpdateSourceTrigger=LostFocus}" />
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== paths (only on the server PC) ===== -->
+            <TextBlock Text="{s:Tr SecPaths}" Style="{StaticResource SectionTitle}" Visibility="{Binding IsLocal, Converter={StaticResource Vis}}" />
+            <Border Style="{StaticResource RowGroup}" Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="SteamCMD" Description="{s:Tr SetSteamCmdHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox Width="340" Text="{Binding SteamCmdPath, UpdateSourceTrigger=LostFocus}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseSteamCmd" ToolTip="{s:Tr Browse}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SetupDownloadSteamCmd}" Command="{Binding DownloadSteamCmdCommand}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetInstallDir}" Description="{s:Tr SetInstallDirHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox Width="340" Text="{Binding InstallDir, UpdateSourceTrigger=LostFocus}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseInstallDir" ToolTip="{s:Tr Browse}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetExe}" Description="{s:Tr SetExeHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:TextBox Width="340" Text="{Binding ServerExePath, UpdateSourceTrigger=LostFocus}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseExe" ToolTip="{s:Tr Browse}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetTools}" Description="{s:Tr SetToolsHint}">
+                        <v:SettingRow.Footer>
+                            <TextBlock Text="{Binding SetupStatus}" Foreground="{StaticResource SmokeDimBrush}" FontSize="12.5" TextWrapping="Wrap"
+                                       Visibility="{Binding SetupStatus, Converter={StaticResource Vis}}" />
+                        </v:SettingRow.Footer>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SetupFind}" Command="{Binding AutoDetectCommand}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SetInstallUpdate}" Command="{Binding InstallServerCommand}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr OpenFolder}" Command="{Binding OpenServerFolderCommand}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== remote access: on the server PC ===== -->
+            <TextBlock Text="{s:Tr SecRemote}" Style="{StaticResource SectionTitle}" Visibility="{Binding IsLocal, Converter={StaticResource Vis}}" />
+            <Border Style="{StaticResource RowGroup}" Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                <StackPanel>
+                    <v:SettingRow First="True" Header="{s:Tr SetRemote}" Description="{s:Tr SetRemoteHint}">
+                        <v:SettingRow.Footer>
+                            <TextBlock Text="{Binding RemoteHostStatus}" FontSize="12.5" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource SmokeDimBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RemoteHostError}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource CoalRedTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:ToggleSwitch IsChecked="{Binding RemoteEnabled}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetRemoteKey}" Description="{s:Tr SetRemoteKeyHint}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding RemoteKeyShown}" FontFamily="{StaticResource MonoFont}" FontSize="15" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" MinWidth="190" Foreground="{StaticResource SmokeBrush}" />
+                            <ui:Button Style="{StaticResource QuietButton}" Command="{Binding ToggleRemoteKeyCommand}" Padding="8,5" Margin="0,0,8,0"
+                                       ToolTip="{s:Tr SetRemoteShowKey}" AutomationProperties.Name="{s:Tr SetRemoteShowKey}">
+                                <ui:SymbolIcon Symbol="Eye24" />
+                            </ui:Button>
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr Copy}" Command="{Binding CopyRemoteKeyCommand}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SetRemoteNewKey}" Command="{Binding NewRemoteKeyCommand}" />
+                        </StackPanel>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetRemoteAddress}" Description="{s:Tr SetRemoteAddressHint}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding OwnLanAddresses, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource SmokeBrush}" TextWrapping="Wrap" MaxWidth="320" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetRemoteFirewall}" Description="{s:Tr SetRemoteFirewallHint}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <v:SettingRow.Footer>
+                            <TextBlock FontSize="12.5">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{s:Tr FirewallUnknown}" />
+                                        <Setter Property="Foreground" Value="{StaticResource SmokeMutedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RemoteFirewallOk}" Value="True">
+                                                <Setter Property="Text" Value="{s:Tr FirewallOk}" />
+                                                <Setter Property="Foreground" Value="{StaticResource FlameBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RemoteFirewallOk}" Value="False">
+                                                <Setter Property="Text" Value="{s:Tr FirewallMissing}" />
+                                                <Setter Property="Foreground" Value="{StaticResource ShroudTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:Button Style="{StaticResource AshButton}" Command="{Binding AddRemoteFirewallRuleCommand}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Shield24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr FirewallButton}" /></StackPanel>
+                        </ui:Button>
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetRemoteClients}" Description="{Binding RemoteClientsText}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}" />
+                    <v:SettingRow Header="{s:Tr SetRemoteAccess}" Description="{s:Tr SetRemoteAccessHint}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <ui:Button Style="{StaticResource AshButton}" Command="{Binding AddRemoteAccessCommand}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="PersonAdd24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr SetRemoteAccessAdd}" /></StackPanel>
+                        </ui:Button>
+                    </v:SettingRow>
+                    <ItemsControl ItemsSource="{Binding RemoteAccessItems}" Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="20,10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding KeyShown}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="12,0,8,0"
+                                                       Foreground="{StaticResource SmokeBrush}" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Command="{Binding ToggleKeyCommand}" Padding="8,5" Margin="0,0,4,0"
+                                                       ToolTip="{s:Tr SetRemoteShowKey}" AutomationProperties.Name="{s:Tr SetRemoteShowKey}">
+                                                <ui:SymbolIcon Symbol="Eye24" />
+                                            </ui:Button>
+                                            <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr Copy}" Command="{Binding CopyCommand}" Margin="0,0,4,0" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Command="{Binding RemoveCommand}" Padding="8,5"
+                                                       ToolTip="{s:Tr SetRemoteAccessRemove}" AutomationProperties.Name="{s:Tr SetRemoteAccessRemove}">
+                                                <ui:SymbolIcon Symbol="Delete24" />
+                                            </ui:Button>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:TextBox Width="170" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{s:Tr SetRemoteAccessName}" />
+                                            <ComboBox Width="190" Margin="8,0,0,0" SelectedIndex="{Binding RoleIndex}" AutomationProperties.Name="{s:Tr SetRemoteAccessRole}">
+                                                <ComboBoxItem Content="{s:Tr RoleFull}" />
+                                                <ComboBoxItem Content="{s:Tr RoleOperator}" />
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <v:SettingRow Header="{s:Tr SetRemoteInternet}" Description="{s:Tr SetRemoteInternetHint}"
+                                  Visibility="{Binding RemoteEnabled, Converter={StaticResource Vis}}">
+                        <ui:ToggleSwitch IsChecked="{Binding RemoteInternet}" AutomationProperties.Name="{s:Tr SetRemoteInternet}" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetRemoteInternetAddress}" Description="{s:Tr SetRemoteInternetAddressHint}"
+                                  Visibility="{Binding ShowInternetRows, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding RemoteInternetAddress}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource SmokeBrush}" TextWrapping="Wrap" MaxWidth="320" />
+                    </v:SettingRow>
+                    <v:SettingRow Header="{s:Tr SetInternetFirewall}" Description="{s:Tr SetInternetFirewallHint}"
+                                  Visibility="{Binding ShowInternetRows, Converter={StaticResource Vis}}">
+                        <v:SettingRow.Footer>
+                            <TextBlock FontSize="12.5">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{s:Tr FirewallUnknown}" />
+                                        <Setter Property="Foreground" Value="{StaticResource SmokeMutedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InternetFirewallOk}" Value="True">
+                                                <Setter Property="Text" Value="{s:Tr FirewallOk}" />
+                                                <Setter Property="Foreground" Value="{StaticResource FlameBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding InternetFirewallOk}" Value="False">
+                                                <Setter Property="Text" Value="{s:Tr FirewallMissing}" />
+                                                <Setter Property="Foreground" Value="{StaticResource ShroudTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </v:SettingRow.Footer>
+                        <ui:Button Style="{StaticResource AshButton}" Command="{Binding AddInternetFirewallRuleCommand}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Shield24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr FirewallButton}" /></StackPanel>
+                        </ui:Button>
+                    </v:SettingRow>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== remote access: on the other PC ===== -->
+            <TextBlock Text="{s:Tr SecRemote}" Style="{StaticResource SectionTitle}" Visibility="{Binding IsClient, Converter={StaticResource Vis}}" />
+            <Border Style="{StaticResource RowGroup}" Visibility="{Binding IsClient, Converter={StaticResource Vis}}">
+                <v:SettingRow First="True" Header="{s:Tr SetRemoteServerPc}" Description="{Binding RemoteConnectionText}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr RemoteDisconnect}" Command="{Binding DisconnectCommand}" Margin="0,0,8,0" />
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr RemoteUseLocal}" Command="{Binding SwitchToLocalModeCommand}" />
+                    </StackPanel>
+                </v:SettingRow>
+            </Border>
+
+            <!-- ===== language ===== -->
+            <TextBlock Text="{s:Tr SecLanguage}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource RowGroup}">
+                <v:SettingRow First="True" Header="{s:Tr SetLanguage}" Description="{s:Tr SetLanguageHint}">
+                    <ComboBox Width="160" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
+                </v:SettingRow>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

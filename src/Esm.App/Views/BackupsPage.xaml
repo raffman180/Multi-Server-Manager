@@ -1,0 +1,90 @@
+<UserControl x:Class="Esm.App.Views.BackupsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:s="clr-namespace:Esm.App.Services">
+    <DockPanel Margin="40,8,40,24">
+        <StackPanel DockPanel.Dock="Top" MaxWidth="1000" HorizontalAlignment="Stretch">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <ui:Button Style="{StaticResource AshButton}" Command="{Binding OpenBackupFolderCommand}" Margin="0,0,8,0"
+                               Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Folder24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr OpenFolder}" /></StackPanel>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource EmberButton}" Command="{Binding BackupNowCommand}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Save24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr BackupNow}" /></StackPanel>
+                    </ui:Button>
+                </StackPanel>
+                <StackPanel Margin="0,0,24,0">
+                    <TextBlock Text="{s:Tr NavBackups}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding BackupScheduleText}" Style="{StaticResource PageLead}" />
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Margin="0,16,0,12" Foreground="{StaticResource SmokeMutedBrush}">
+                <Run Text="{Binding BackupList.Count, Mode=OneWay}" Foreground="{StaticResource SmokeBrush}" /><Run Text=" " /><Run Text="{s:Tr BackupsCount}" /><Run Text="  " /><Run Text="{Binding BackupFolderSize, Mode=OneWay}" />
+                <Run Text="  ·  " /><Run Text="{s:Tr BackupsRestoreStopped}" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- empty -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,40,0,0" HorizontalAlignment="Center"
+                    Visibility="{Binding BackupList.Count, Converter={StaticResource NotVis}}">
+            <ui:SymbolIcon Symbol="History24" FontSize="40" Foreground="{StaticResource CinderBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="{s:Tr BackupsEmpty}" FontSize="16" Margin="0,12,0,4" HorizontalAlignment="Center" />
+            <TextBlock Text="{s:Tr BackupsEmptyHint}" Foreground="{StaticResource SmokeMutedBrush}" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <Border Style="{StaticResource Panel}" Padding="0" MaxWidth="1000" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                Visibility="{Binding BackupList.Count, Converter={StaticResource Vis}}">
+            <ListView ItemsSource="{Binding BackupList}" Background="Transparent" BorderThickness="0" MaxHeight="2000"
+                      VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                    <Border x:Name="Bd" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="20,10" Background="Transparent">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AshRaisedBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding TimeText}" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Reason}" Foreground="{StaticResource SmokeDimBrush}" />
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource RowHint}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding SizeText}" Foreground="{StaticResource SmokeMutedBrush}" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" Margin="0,0,20,0" Typography.NumeralAlignment="Tabular" />
+                            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr BackupRestore}" MinHeight="32" Padding="12,4" Margin="0,0,4,0"
+                                           Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                <ui:Button Style="{StaticResource QuietButton}" ToolTip="{s:Tr BackupDelete}" AutomationProperties.Name="{s:Tr BackupDelete}"
+                                           Command="{Binding DataContext.DeleteBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                    <ui:SymbolIcon Symbol="Delete24" />
+                                </ui:Button>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </DockPanel>
+</UserControl>

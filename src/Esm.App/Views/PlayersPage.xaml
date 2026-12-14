@@ -1,0 +1,84 @@
+<UserControl x:Class="Esm.App.Views.PlayersPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:s="clr-namespace:Esm.App.Services">
+    <DockPanel Margin="40,8,40,24">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,24">
+            <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Command="{Binding RefreshPlayersCommand}" VerticalAlignment="Bottom">
+                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ArrowSync24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr PlayersRefresh}" /></StackPanel>
+            </ui:Button>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}">
+                    <Run Text="{s:Tr NavPlayers}" /><Run Text="  " /><Run Text="{Binding PlayerCount, Mode=OneWay}" Foreground="{StaticResource FlameBrush}" /><Run Text=" / " Foreground="{StaticResource SmokeMutedBrush}" /><Run Text="{Binding MaxPlayers, Mode=OneWay}" Foreground="{StaticResource SmokeMutedBrush}" />
+                </TextBlock>
+                <TextBlock Text="{s:Tr PlayersLead}" Style="{StaticResource PageLead}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- offline -->
+        <StackPanel DockPanel.Dock="Top" Visibility="{Binding IsOnline, Converter={StaticResource NotVis}}" Margin="0,48,0,0" HorizontalAlignment="Center">
+            <ui:SymbolIcon Symbol="Fire24" FontSize="40" Foreground="{StaticResource CinderBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="{s:Tr PlayersOffline}" FontSize="16" Margin="0,12,0,4" HorizontalAlignment="Center" />
+            <TextBlock Text="{s:Tr PlayersOfflineHint}" Foreground="{StaticResource SmokeMutedBrush}" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- online, nobody there -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,48,0,0" HorizontalAlignment="Center">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsOnline}" Value="True" />
+                                <Condition Binding="{Binding PlayerCount}" Value="0" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <ui:SymbolIcon Symbol="People24" FontSize="40" Foreground="{StaticResource CinderBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="{s:Tr PlayersEmpty}" FontSize="16" Margin="0,12,0,4" HorizontalAlignment="Center" />
+            <TextBlock Foreground="{StaticResource SmokeMutedBrush}" HorizontalAlignment="Center">
+                <Run Text="{s:Tr PlayersEmptyHint}" /><Run Text=" " /><Run Text="{Binding ConnectAddress, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource SmokeDimBrush}" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- list -->
+        <Border Style="{StaticResource Panel}" Padding="0" VerticalAlignment="Top" Visibility="{Binding PlayerCount, Converter={StaticResource Vis}}">
+            <ItemsControl ItemsSource="{Binding Players}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="20,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Width="10" Height="10" Fill="{StaticResource FlameBrush}" HorizontalAlignment="Left" />
+                                <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="15" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource SmokeMutedBrush}" />
+                                                    <Setter Property="FontStyle" Value="Italic" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Column="2" Foreground="{StaticResource SmokeDimBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular">
+                                    <Run Text="{s:Tr PlayersOnlineFor}" /><Run Text=" " /><Run Text="{Binding OnlineText, Mode=OneWay}" />
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </DockPanel>
+</UserControl>

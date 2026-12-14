@@ -1,0 +1,566 @@
+<UserControl x:Class="Esm.App.Views.ProfilePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:s="clr-namespace:Esm.App.Services"
+    xmlns:v="clr-namespace:Esm.App.Views">
+    <UserControl.Resources>
+        <DataTemplate x:Key="FieldText">
+            <ui:TextBox Width="320" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="FieldSecret">
+            <PasswordBox Width="320" DataContextChanged="LoadSecret" PasswordChanged="UpdateSecret"
+                         AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="FieldNumber">
+            <ui:TextBox Width="140" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                        AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="FieldToggle">
+            <ui:ToggleSwitch IsChecked="{Binding Checked}" AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="FieldChoice">
+            <ComboBox Width="200" ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}"
+                      AutomationProperties.Name="{Binding Label}" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="48" />
+        </Grid.RowDefinitions>
+        <Grid Margin="40,8,40,24" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=dashboard}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="24" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="20,24,20,20">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                        <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,16" />
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Cpu}" FontWeight="SemiBold" />
+                            <TextBlock Text="CPU" Foreground="{StaticResource SmokeDimBrush}" />
+                        </DockPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Ram}" FontWeight="SemiBold" />
+                            <TextBlock Text="RAM" Foreground="{StaticResource SmokeDimBrush}" />
+                        </DockPanel>
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowsSaves, Converter={StaticResource Vis}}">
+                            <TextBlock Text="{s:Tr ProfileLastSave}" Foreground="{StaticResource SmokeDimBrush}" />
+                            <TextBlock Text="{Binding LastSave}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding StateText}" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,20,0,0"
+                               Foreground="{Binding State, Converter={StaticResource StateBrush}}" />
+                    <v:FlameGauge Width="56" HorizontalAlignment="Center" State="{Binding State}" AutomationProperties.Name="{Binding StateText}" />
+                </DockPanel>
+            </Border>
+            <DockPanel Grid.Column="2">
+                <DockPanel DockPanel.Dock="Top">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <ui:Button Style="{StaticResource EmberButton}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"
+                                   Visibility="{Binding Running, Converter={StaticResource NotVis}}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Play24" Filled="True" Margin="0,0,8,0" /><TextBlock Text="{s:Tr Start}" /></StackPanel>
+                        </ui:Button>
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr Restart}" Command="{Binding RestartCommand}" IsEnabled="{Binding CanStop}" Margin="0,0,8,0"
+                                   Visibility="{Binding Running, Converter={StaticResource Vis}}" />
+                        <ui:Button Style="{StaticResource CoalButton}" Content="{s:Tr Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding CanStop}"
+                                   Visibility="{Binding Running, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}" FontSize="32" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Game}" Style="{StaticResource RowHint}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,16,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="12"/><ColumnDefinition Width="1.3*" /><ColumnDefinition Width="12"/><ColumnDefinition Width="1.7*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Panel}" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{s:Tr ProfileUptime}" />
+                            <TextBlock Style="{StaticResource TileValue}" Text="{Binding Uptime}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{s:Tr ProfileAutomation}" />
+                            <TextBlock Text="{Binding AutomationText}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource TileLabel}" Text="{s:Tr ProfilePorts}" />
+                            <TextBlock Text="{Binding Ports}" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" Margin="0,5,0,0" />
+                            <DockPanel Margin="0,6,0,0" Visibility="{Binding IsDragonwilds, Converter={StaticResource Vis}}">
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource TileLabel}" Text="{s:Tr ProfilePublicWorld}" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding WorldForSearch}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Border DockPanel.Dock="Top" Margin="0,0,0,14" Padding="16,12" CornerRadius="10" BorderThickness="1"
+                        Background="{StaticResource CoalWashBrush}" BorderBrush="{StaticResource CoalRedBrush}"
+                        Visibility="{Binding Stuck, Converter={StaticResource Vis}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ProfileWaitLonger}" Command="{Binding WaitLongerCommand}"
+                                       IsEnabled="{Binding CanStop}" Margin="0,0,8,0" />
+                            <ui:Button Style="{StaticResource CoalButton}" Content="{s:Tr ProfileKill}" Command="{Binding KillCommand}" IsEnabled="{Binding CanStop}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{s:Tr ProfileStuckTitle}" FontWeight="SemiBold" Foreground="{StaticResource CoalRedTextBrush}" />
+                            <TextBlock Text="{Binding StuckText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" Margin="0,0,0,14" Padding="16,12" CornerRadius="10" BorderThickness="1"
+                        Background="{StaticResource EmberWashBrush}" BorderBrush="{StaticResource EmberBrush}"
+                        Visibility="{Binding WaitingForSave, Converter={StaticResource Vis}}">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Content="{s:Tr ProfileSkipWait}" Command="{Binding SkipWaitCommand}"
+                                   VerticalAlignment="Center" Margin="16,0,0,0" />
+                        <ui:ProgressRing DockPanel.Dock="Left" Width="18" Height="18" IsIndeterminate="True" Foreground="{StaticResource EmberBrush}" Margin="0,0,12,0" />
+                        <TextBlock Text="{s:Tr ProfileWaitingSave}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <ui:Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Content="{s:Tr OpenFolder}" Command="{Binding OpenFolderCommand}" />
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ProfileLog}" VerticalAlignment="Center" Margin="0" />
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                    <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Content="{s:Tr ProfileSend}" Click="SendCommand" IsEnabled="{Binding CanStop}" Margin="8,0,0,0" />
+                    <ui:TextBox x:Name="ConsoleInput" PlaceholderText="{s:Tr ProfileConsole}" AutomationProperties.Name="{s:Tr ProfileConsole}"
+                                IsEnabled="{Binding CanStop}" KeyDown="ConsoleKeyDown" />
+                </DockPanel>
+                <Border Background="{StaticResource LogBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="10">
+                    <TextBox Text="{Binding LogText, Mode=OneWay}" TextChanged="ScrollLog" IsReadOnly="True" TextWrapping="NoWrap"
+                             FontFamily="{StaticResource MonoFont}" FontSize="12.5" Padding="14" Background="Transparent" BorderThickness="0"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{s:Tr ProfileLog}" />
+                </Border>
+            </DockPanel>
+        </Grid>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=settings}">
+            <StackPanel Margin="40,8,40,32" MaxWidth="980">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Content="{s:Tr NavHelp}"
+                               Command="{Binding OpenGuideCommand}" Visibility="{Binding HasGuide, Converter={StaticResource Vis}}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{s:Tr NavSettings}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource PageLead}" Text="{Binding GameHint}" />
+                <Border Style="{StaticResource RowGroup}" Margin="0,8,0,0">
+                    <StackPanel>
+                        <v:SettingRow First="True" Header="{s:Tr ProfileName}">
+                            <ui:TextBox Width="320" Text="{Binding Draft.Name, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileFolder}">
+                            <TextBlock Text="{Binding Draft.Folder}" TextWrapping="Wrap" MaxWidth="380" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileInstall}" Visibility="{Binding CanInstall, Converter={StaticResource Vis}}">
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ProfileInstall}" Command="{Binding InstallCommand}" IsEnabled="{Binding CanEdit}" />
+                        </v:SettingRow>
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ProfileLaunch}" />
+                <Border Style="{StaticResource RowGroup}" IsEnabled="{Binding CanEdit}">
+                    <StackPanel>
+                        <v:SettingRow First="True" Header="{s:Tr ProfileExe}" Description="{s:Tr ProfileExeHint}"
+                                      Visibility="{Binding IsMinecraft, Converter={StaticResource NotVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Width="276" Text="{Binding Draft.Executable, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseExecutable" Margin="8,0,0,0" ToolTip="{s:Tr Browse}" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow First="True" Header="Java" Description="{s:Tr ProfileJavaHint}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Width="276" Text="{Binding Draft.Java, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseJava" Margin="8,0,0,0" ToolTip="{s:Tr Browse}" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileJavaArgs}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <ui:ToggleSwitch IsChecked="{Binding Draft.UseJavaArgsFile}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileJar}" Description="{s:Tr ProfileRelative}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox x:Name="JarPath" Width="276" Text="{Binding Draft.Jar, UpdateSourceTrigger=PropertyChanged}" />
+                                <ui:Button Style="{StaticResource AshButton}" Content="…" Click="BrowseJar" Margin="8,0,0,0" ToolTip="{s:Tr Browse}" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow Header="RAM (MiB)" Description="{s:Tr ProfileRamHint}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <ui:TextBox Width="130" Text="{Binding MemoryInput, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileServerType}" Description="{s:Tr ProfileServerTypeHint}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <ComboBox Width="200" ItemsSource="{Binding ServerTypes}" SelectedItem="{Binding ServerTypeChoice}" AutomationProperties.Name="{s:Tr ProfileServerType}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileVersion}" Description="{s:Tr ProfileVersionHint}" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <ui:TextBox Width="200" Text="{Binding Draft.MinecraftVersion, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="Minecraft EULA" Visibility="{Binding IsMinecraft, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ProfileReadEula}" Command="{Binding OpenEulaCommand}" />
+                                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ProfileAcceptEula}" Command="{Binding AcceptEulaCommand}" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileArguments}" Description="{s:Tr ProfileArgumentsHint}">
+                            <ui:TextBox Width="320" Text="{Binding Draft.Arguments, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileStopCommand}" Visibility="{Binding IsCustom, Converter={StaticResource Vis}}">
+                            <ui:TextBox Width="320" Text="{Binding Draft.StopCommand, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileConfig}" Description="{s:Tr ProfileRelative}" Visibility="{Binding IsCustom, Converter={StaticResource Vis}}">
+                            <ui:TextBox Width="320" Text="{Binding Draft.CustomConfig, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileWorld}" Description="{s:Tr ProfileRelative}" Visibility="{Binding IsCustom, Converter={StaticResource Vis}}">
+                            <ui:TextBox Width="320" Text="{Binding Draft.CustomWorld, UpdateSourceTrigger=PropertyChanged}" />
+                        </v:SettingRow>
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ProfileAutomation}" />
+                <TextBlock Style="{StaticResource RowHint}" Text="{s:Tr ProfileAutomationHint}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                <Border Style="{StaticResource RowGroup}" IsEnabled="{Binding CanEditAutomation}">
+                    <StackPanel>
+                        <v:SettingRow First="True" Header="{s:Tr ProfileDailyRestart}" Description="{s:Tr ProfileDailyRestartHint}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Width="90" Text="{Binding Draft.DailyRestartTime, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                            IsEnabled="{Binding Draft.DailyRestart}" AutomationProperties.Name="{s:Tr ProfileDailyRestart}" Margin="0,0,14,0" />
+                                <ui:ToggleSwitch IsChecked="{Binding Draft.DailyRestart}" AutomationProperties.Name="{s:Tr ProfileDailyRestart}" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileCrashRestart}" Description="{s:Tr ProfileCrashRestartHint}">
+                            <ui:ToggleSwitch IsChecked="{Binding Draft.RestartOnCrash}" AutomationProperties.Name="{s:Tr ProfileCrashRestart}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileAutoBackup}" Description="{Binding LiveBackupText}">
+                            <ui:ToggleSwitch IsChecked="{Binding Draft.AutoBackup}" AutomationProperties.Name="{s:Tr ProfileAutoBackup}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileBackupInterval}" Description="{s:Tr ProfileBackupIntervalHint}">
+                            <ui:TextBox Width="90" Text="{Binding Draft.BackupIntervalMinutes, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                        AutomationProperties.Name="{s:Tr ProfileBackupInterval}" />
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileBackupKeep}" Description="{s:Tr ProfileBackupKeepHint}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Width="80" Text="{Binding Draft.BackupKeep, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                            AutomationProperties.Name="{s:Tr ProfileBackupKeep}" />
+                                <TextBlock Text="{s:Tr ProfilePieces}" VerticalAlignment="Center" Margin="8,0,16,0" Foreground="{StaticResource SmokeDimBrush}" />
+                                <ui:TextBox Width="80" Text="{Binding Draft.BackupKeepDays, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                            AutomationProperties.Name="{s:Tr ProfileDays}" />
+                                <TextBlock Text="{s:Tr ProfileDays}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{StaticResource SmokeDimBrush}" />
+                            </StackPanel>
+                        </v:SettingRow>
+                        <v:SettingRow Header="{s:Tr ProfileWaitSave}" Description="{s:Tr ProfileWaitSaveHint}"
+                                      Visibility="{Binding IsDragonwilds, Converter={StaticResource Vis}}">
+                            <ui:ToggleSwitch IsChecked="{Binding Draft.WaitForSaveOnStop}" AutomationProperties.Name="{s:Tr ProfileWaitSave}" />
+                        </v:SettingRow>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding IsDragonwilds, Converter={StaticResource Vis}}">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Content="{s:Tr ProfileImportWorld}" Click="ImportWorld"
+                                   IsEnabled="{Binding CanEdit}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ProfileWorlds}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource RowHint}" Text="{s:Tr ProfileWorldsHint}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Border Style="{StaticResource RowGroup}">
+                        <StackPanel>
+                            <TextBlock Text="{s:Tr ProfileNoWorlds}" Style="{StaticResource RowHint}" Margin="20,16"
+                                       Visibility="{Binding HasWorlds, Converter={StaticResource NotVis}}" />
+                            <ItemsControl ItemsSource="{Binding Worlds}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <v:SettingRow Header="{Binding Name}" Description="{Binding Details}">
+                                            <Grid>
+                                                <Border Padding="12,4" CornerRadius="10" BorderThickness="1" Background="{StaticResource EmberWashBrush}" BorderBrush="{StaticResource EmberBrush}"
+                                                        HorizontalAlignment="Right" Visibility="{Binding Active, Converter={StaticResource Vis}}">
+                                                    <TextBlock Text="{s:Tr ProfileActiveWorld}" Foreground="{StaticResource EmberBrush}" FontWeight="SemiBold" />
+                                                </Border>
+                                                <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ProfileActivate}"
+                                                           Command="{Binding DataContext.ActivateWorldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}"
+                                                           IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           Visibility="{Binding NotActive, Converter={StaticResource Vis}}" />
+                                            </Grid>
+                                        </v:SettingRow>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsCustom, Converter={StaticResource NotVis}}">
+                    <DockPanel Margin="0,0,0,0">
+                        <ui:TextBox DockPanel.Dock="Right" Width="260" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                                    Text="{Binding FieldFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{s:Tr ProfileSearch}"
+                                    Icon="{ui:SymbolIcon Search24}" AutomationProperties.Name="{s:Tr ProfileSearch}" />
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ProfileGameSettings}" />
+                    </DockPanel>
+                    <Border Margin="0,0,0,10" Padding="14,10" CornerRadius="10" Background="{StaticResource EmberWashBrush}"
+                            Visibility="{Binding ShowStopToEdit, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{s:Tr ProfileStopToEdit}" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock Text="{s:Tr ProfileNoMatch}" Style="{StaticResource RowHint}" Margin="0,8"
+                               Visibility="{Binding NoFieldMatch, Converter={StaticResource Vis}}" />
+                    <ItemsControl ItemsSource="{Binding FieldGroups}" IsEnabled="{Binding CanEdit}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Visibility="{Binding Visible, Converter={StaticResource Vis}}" Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource SmokeBrush}" Margin="2,14,0,8" />
+                                    <Border Style="{StaticResource RowGroup}">
+                                        <ItemsControl ItemsSource="{Binding Fields}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <v:SettingRow Header="{Binding Label}" Description="{Binding Description}"
+                                                                  Visibility="{Binding Visible, Converter={StaticResource Vis}}">
+                                                        <ContentControl Content="{Binding}">
+                                                            <ContentControl.Style>
+                                                                <Style TargetType="ContentControl">
+                                                                    <Setter Property="ContentTemplate" Value="{StaticResource FieldText}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Kind}" Value="Secret"><Setter Property="ContentTemplate" Value="{StaticResource FieldSecret}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Kind}" Value="Toggle"><Setter Property="ContentTemplate" Value="{StaticResource FieldToggle}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Kind}" Value="Choice"><Setter Property="ContentTemplate" Value="{StaticResource FieldChoice}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Kind}" Value="Integer"><Setter Property="ContentTemplate" Value="{StaticResource FieldNumber}" /></DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Kind}" Value="Decimal"><Setter Property="ContentTemplate" Value="{StaticResource FieldNumber}" /></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ContentControl.Style>
+                                                        </ContentControl>
+                                                    </v:SettingRow>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Margin="40,8,40,24" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=config}">
+            <TextBlock DockPanel.Dock="Top" Text="{s:Tr ProfileConfig}" Style="{StaticResource PageTitle}" />
+            <TextBlock DockPanel.Dock="Top" Text="{s:Tr ProfileConfigHint}" Style="{StaticResource PageLead}" />
+            <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" Margin="0,12,0,12"
+                      AutomationProperties.Name="{s:Tr ProfileConfig}" />
+            <TextBlock DockPanel.Dock="Top" Text="{s:Tr ProfileNoConfig}" Style="{StaticResource RowHint}"
+                       Visibility="{Binding SelectedFile, Converter={StaticResource NotVis}}" />
+            <Border Background="{StaticResource LogBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="10"
+                    Visibility="{Binding SelectedFile, Converter={StaticResource Vis}}">
+                <TextBox Text="{Binding FileText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
+                         IsEnabled="{Binding CanEdit}" FontFamily="{StaticResource MonoFont}" FontSize="13" Padding="16,12" Background="Transparent" BorderThickness="0"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" SpellCheck.IsEnabled="False"
+                         AutomationProperties.Name="{Binding SelectedFile}" />
+            </Border>
+        </DockPanel>
+
+        <DockPanel Margin="40,8,40,24" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=backups}">
+            <TextBlock DockPanel.Dock="Top" Text="{s:Tr NavBackups}" Style="{StaticResource PageTitle}" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding BackupHint}" Style="{StaticResource PageLead}" />
+            <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,12">
+                <ui:Button Style="{StaticResource EmberButton}" Content="{s:Tr ProfileBackup}" Command="{Binding BackupCommand}" IsEnabled="{Binding CanBackup}" Margin="0,0,8,0" />
+                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ProfileRestore}" Command="{Binding RestoreCommand}" IsEnabled="{Binding CanRestore}" Margin="0,0,8,0" />
+                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr OpenFolder}" Command="{Binding OpenBackupsCommand}" />
+            </WrapPanel>
+            <ListBox ItemsSource="{Binding BackupEntries}" SelectedItem="{Binding SelectedBackup}" AutomationProperties.Name="{s:Tr NavBackups}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Bytes, Converter={StaticResource FileSize}}" Foreground="{StaticResource SmokeDimBrush}"
+                                       FontFamily="{StaticResource MonoFont}" Margin="16,0,0,0" />
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=mods}">
+            <StackPanel Margin="40,8,40,32" MaxWidth="980">
+                <TextBlock Style="{StaticResource PageTitle}" Text="{Binding ModsTitle}" />
+                <TextBlock Style="{StaticResource PageLead}" Text="{Binding ModsLead}" />
+
+                <!-- Minecraft vanilla: no mods until a loader is installed -->
+                <Border Margin="0,12,0,0" Padding="16,12" CornerRadius="10" BorderThickness="1"
+                        Background="{StaticResource EmberWashBrush}" BorderBrush="{StaticResource EmberBrush}"
+                        Visibility="{Binding ModsUnavailable, Converter={StaticResource Vis}}">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource EmberButton}" Content="{s:Tr ModsToSettings}"
+                                   Command="{Binding ShowModSettingsCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        <TextBlock Text="{s:Tr ModsVanilla}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding ModsAvailable, Converter={StaticResource Vis}}">
+                    <Border Margin="0,12,0,0" Padding="14,10" CornerRadius="10" Background="{StaticResource EmberWashBrush}"
+                            Visibility="{Binding ShowStopForMods, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{s:Tr ModsStopFirst}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <DockPanel Margin="0,0,0,0">
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                            <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ModsAddFile}" Click="AddModFiles"
+                                       IsEnabled="{Binding CanAddModFiles}" Visibility="{Binding ShowAddModFiles, Converter={StaticResource Vis}}" Margin="0,0,4,0" />
+                            <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr OpenFolder}" Command="{Binding OpenModsFolderCommand}" Margin="0,0,4,0"
+                                       Visibility="{Binding IsSoulmask, Converter={StaticResource NotVis}}" />
+                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ModsCheckUpdates}" Command="{Binding CheckModUpdatesCommand}"
+                                       IsEnabled="{Binding CanEditMods}" Visibility="{Binding IsSoulmask, Converter={StaticResource NotVis}}" />
+                        </WrapPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{s:Tr ModsInstalled}" />
+                            <TextBlock Style="{StaticResource RowHint}" Text="{Binding ModsSummary}" Margin="0,-4,0,10" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Style="{StaticResource RowGroup}" Margin="0,0,0,10" Visibility="{Binding IsConan, Converter={StaticResource Vis}}">
+                        <v:SettingRow First="True" Header="{s:Tr ModsUpdateOnStart}" Description="{s:Tr ModsUpdateOnStartHint}">
+                            <ui:ToggleSwitch IsChecked="{Binding UpdateModsOnStart}" IsEnabled="{Binding CanEditMods}" AutomationProperties.Name="{s:Tr ModsUpdateOnStart}" />
+                        </v:SettingRow>
+                    </Border>
+
+                    <Border Margin="0,0,0,10" Padding="14,10" CornerRadius="10" Background="{StaticResource EmberWashBrush}"
+                            Visibility="{Binding HasModUpdates, Converter={StaticResource Vis}}">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Style="{StaticResource EmberButton}" Content="{s:Tr ModsUpdateAll}" Command="{Binding UpdateAllModsCommand}"
+                                       IsEnabled="{Binding CanEditMods}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                            <TextBlock Text="{Binding ModUpdatesText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource RowGroup}" Visibility="{Binding HasMods, Converter={StaticResource Vis}}">
+                        <ItemsControl ItemsSource="{Binding Mods}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <v:SettingRow Header="{Binding Title}" Description="{Binding Details}" First="{Binding First}">
+                                        <v:SettingRow.Footer>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{s:Tr ModsFileMissing}" Foreground="{StaticResource CoalRedTextBrush}" FontSize="12"
+                                                           Visibility="{Binding Warning, Converter={StaticResource Vis}}" />
+                                                <Border Padding="8,2" CornerRadius="8" Background="{StaticResource EmberWashBrush}"
+                                                        Visibility="{Binding HasUpdate, Converter={StaticResource Vis}}">
+                                                    <TextBlock FontSize="12" Foreground="{StaticResource FlameBrush}">
+                                                        <Run Text="{s:Tr ModsUpdateTo}" /> <Run Text="{Binding UpdateText, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </Border>
+                                            </StackPanel>
+                                        </v:SettingRow.Footer>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ModsUpdate}" Margin="0,0,8,0"
+                                                       Command="{Binding DataContext.UpdateModCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       Visibility="{Binding HasUpdate, Converter={StaticResource Vis}}" />
+                                            <ui:ToggleSwitch IsChecked="{Binding Enabled, Mode=OneWay}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                             Command="{Binding DataContext.ToggleModCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                             IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                             Visibility="{Binding CanToggle, Converter={StaticResource Vis}}" ToolTip="{s:Tr ModsToggle}"
+                                                             AutomationProperties.Name="{s:Tr ModsToggle}" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Icon="{ui:SymbolIcon ArrowUp24}" ToolTip="{s:Tr ModsUp}" AutomationProperties.Name="{s:Tr ModsUp}"
+                                                       Command="{Binding DataContext.MoveModUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       Visibility="{Binding CanMove, Converter={StaticResource Vis}}" Padding="8" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Icon="{ui:SymbolIcon ArrowDown24}" ToolTip="{s:Tr ModsDown}" AutomationProperties.Name="{s:Tr ModsDown}"
+                                                       Command="{Binding DataContext.MoveModDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       Visibility="{Binding CanMove, Converter={StaticResource Vis}}" Padding="8" Margin="0,0,4,0" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Icon="{ui:SymbolIcon Open24}" ToolTip="{s:Tr ModsPage}" AutomationProperties.Name="{s:Tr ModsPage}"
+                                                       Command="{Binding DataContext.OpenModPageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       Visibility="{Binding HasUrl, Converter={StaticResource Vis}}" Padding="8" />
+                                            <ui:Button Style="{StaticResource QuietButton}" Icon="{ui:SymbolIcon Delete24}" ToolTip="{s:Tr ModsRemove}" AutomationProperties.Name="{s:Tr ModsRemove}"
+                                                       Command="{Binding DataContext.RemoveModCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Padding="8" />
+                                        </StackPanel>
+                                    </v:SettingRow>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock Style="{StaticResource RowHint}" Text="{s:Tr ModsEmpty}" Margin="0,4,0,0"
+                               Visibility="{Binding HasMods, Converter={StaticResource NotVis}}" />
+
+                    <!-- mod browser -->
+                    <DockPanel Margin="0,24,0,0">
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Content="{s:Tr ModsOpenWorkshop}" Command="{Binding OpenWorkshopCommand}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,8" Visibility="{Binding IsWorkshopGame, Converter={StaticResource Vis}}" />
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding BrowserTitle}" />
+                            <TextBlock Style="{StaticResource RowHint}" Text="{Binding BrowserHint}" Margin="0,-4,0,10" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource RowGroup}" Margin="0,0,0,10" Visibility="{Binding IsWorkshopGame, Converter={StaticResource Vis}}">
+                        <v:SettingRow First="True" Header="{s:Tr ModsWorkshopId}" Description="{s:Tr ModsWorkshopIdHint}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Width="300" Text="{Binding WorkshopInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://steamcommunity.com/sharedfiles/…"
+                                            AutomationProperties.Name="{s:Tr ModsWorkshopId}" KeyDown="WorkshopKeyDown" />
+                                <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr ModsAdd}" Command="{Binding AddWorkshopCommand}" IsEnabled="{Binding CanEditMods}" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </v:SettingRow>
+                    </Border>
+                    <DockPanel Margin="0,0,0,10">
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Content="{s:Tr ModsSearch}" Command="{Binding SearchModsCommand}" Margin="8,0,0,0" />
+                        <ui:TextBox Text="{Binding ModQuery, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{s:Tr ModsSearchPlaceholder}" Icon="{ui:SymbolIcon Search24}"
+                                    AutomationProperties.Name="{s:Tr ModsSearch}" KeyDown="ModSearchKeyDown" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource RowHint}" Text="{Binding ModSearchInfo}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                    <Border Style="{StaticResource RowGroup}" Visibility="{Binding HasModResults, Converter={StaticResource Vis}}">
+                        <ItemsControl ItemsSource="{Binding ModResults}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <v:SettingRow Header="{Binding Title}" Description="{Binding Description}" First="{Binding First}">
+                                        <v:SettingRow.Footer>
+                                            <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{StaticResource SmokeMutedBrush}" />
+                                        </v:SettingRow.Footer>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:Button Style="{StaticResource QuietButton}" Icon="{ui:SymbolIcon Open24}" ToolTip="{s:Tr ModsPage}" AutomationProperties.Name="{s:Tr ModsPage}"
+                                                       Command="{Binding DataContext.OpenSearchPageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       Padding="8" Margin="0,0,8,0" />
+                                            <ui:Button Style="{StaticResource EmberButton}" Content="{s:Tr ModsInstall}" MinWidth="120"
+                                                       Command="{Binding DataContext.InstallModCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                       IsEnabled="{Binding DataContext.CanEditMods, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       Visibility="{Binding Installed, Converter={StaticResource NotVis}}" />
+                                            <Border Padding="12,6" CornerRadius="8" MinWidth="120" Background="{StaticResource HairlineBrush}"
+                                                    Visibility="{Binding Installed, Converter={StaticResource Vis}}">
+                                                <TextBlock Text="{s:Tr ModsInstalledTag}" HorizontalAlignment="Center" Foreground="{StaticResource SmokeDimBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </v:SettingRow>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Padding="40,0,24,0" Background="{StaticResource CharcoalBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0">
+            <DockPanel VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=settings}">
+                    <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ProfileReload}" Command="{Binding ReloadSettingsCommand}"
+                               IsEnabled="{Binding CanEditAutomation}" Margin="0,0,8,0" />
+                    <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SaveButton}" Command="{Binding SaveSettingsCommand}" IsEnabled="{Binding CanEditAutomation}" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding Page, Converter={StaticResource PageVis}, ConverterParameter=config}">
+                    <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ProfileReload}" Command="{Binding ReloadRawCommand}" IsEnabled="{Binding CanEdit}" Margin="0,0,8,0" />
+                    <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SaveButton}" Command="{Binding SaveRawCommand}" IsEnabled="{Binding CanEdit}" />
+                </StackPanel>
+                <ui:ProgressRing DockPanel.Dock="Left" Width="16" Height="16" IsIndeterminate="True" Foreground="{StaticResource EmberBrush}"
+                                 Margin="0,0,10,0" Visibility="{Binding Installing, Converter={StaticResource Vis}}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" Margin="0,0,14,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource SmokeDimBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="True"><Setter Property="Foreground" Value="{StaticResource CoalRedTextBrush}" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,115 @@
+<UserControl x:Class="Esm.App.Views.GroupsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:s="clr-namespace:Esm.App.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="40,8,40,32" MaxWidth="1100" HorizontalAlignment="Left">
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Command="{Binding AddGroupCommand}" VerticalAlignment="Bottom">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr GroupsAdd}" /></StackPanel>
+                </ui:Button>
+                <StackPanel>
+                    <TextBlock Text="{s:Tr NavGroups}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{s:Tr GroupsLead}" Style="{StaticResource PageLead}" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Background="{StaticResource ShroudWashBrush}" BorderBrush="{StaticResource ShroudBrush}" BorderThickness="1" CornerRadius="8"
+                    Padding="16,12" Margin="0,20,0,0" Visibility="{Binding HasAdminPassword, Converter={StaticResource NotVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Warning24" Foreground="{StaticResource ShroudTextBrush}" Margin="0,0,12,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{s:Tr GroupsNoAdmin}" Foreground="{StaticResource ShroudTextBrush}" TextWrapping="Wrap" MaxWidth="820" />
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Groups}" Margin="0,20,0,0" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Panel}" Margin="0,0,16,16" Padding="20">
+                            <StackPanel>
+                                <!-- name + remove -->
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" ToolTip="{s:Tr GroupsRemove}"
+                                               Command="{Binding DataContext.RemoveGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                               AutomationProperties.Name="{s:Tr GroupsRemove}">
+                                        <ui:SymbolIcon Symbol="Delete24" />
+                                    </ui:Button>
+                                    <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" FontSize="17" FontWeight="SemiBold" Width="220" HorizontalAlignment="Left"
+                                                AutomationProperties.Name="{s:Tr GroupsName}" />
+                                </DockPanel>
+
+                                <!-- password -->
+                                <TextBlock Text="{s:Tr GroupsPassword}" Style="{StaticResource TileLabel}" Margin="0,16,0,6" />
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                                        <ToggleButton IsChecked="{Binding ShowPassword}" ToolTip="{s:Tr GroupsShow}" AutomationProperties.Name="{s:Tr GroupsShow}"
+                                                      Width="36" Height="34" Margin="0,0,4,0" Background="{StaticResource HairlineBrush}" BorderThickness="0" Cursor="Hand">
+                                            <ui:SymbolIcon Symbol="Eye24" />
+                                        </ToggleButton>
+                                        <ui:Button Style="{StaticResource AshButton}" MinHeight="34" Padding="9,4" Margin="0,0,4,0" ToolTip="{s:Tr GroupsGenerate}"
+                                                   AutomationProperties.Name="{s:Tr GroupsGenerate}"
+                                                   Command="{Binding DataContext.GeneratePasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="ArrowSync24" />
+                                        </ui:Button>
+                                        <ui:Button Style="{StaticResource AshButton}" MinHeight="34" Padding="9,4" ToolTip="{s:Tr GroupsCopy}"
+                                                   AutomationProperties.Name="{s:Tr GroupsCopy}"
+                                                   Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="Copy24" />
+                                        </ui:Button>
+                                    </StackPanel>
+                                    <Grid>
+                                        <ui:TextBox Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                                    Visibility="{Binding ShowPassword, Converter={StaticResource Vis}}" AutomationProperties.Name="{s:Tr GroupsPassword}" />
+                                        <Border Background="{StaticResource CharcoalBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="4"
+                                                Padding="11,7" Visibility="{Binding ShowPassword, Converter={StaticResource NotVis}}">
+                                            <TextBlock Foreground="{StaticResource SmokeMutedBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="••••••••••" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasPassword}" Value="False">
+                                                                <Setter Property="Text" Value="{s:Tr GroupsNoPassword}" />
+                                                                <Setter Property="Foreground" Value="{StaticResource ShroudTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </Grid>
+                                </DockPanel>
+
+                                <!-- permissions -->
+                                <TextBlock Style="{StaticResource TileLabel}" Margin="0,16,0,8">
+                                    <Run Text="{s:Tr GroupsRights}" /><Run Text=" · " /><Run Text="{Binding PermissionCount, Mode=OneWay}" /><Run Text=" / 5" />
+                                </TextBlock>
+                                <WrapPanel>
+                                    <ToggleButton Style="{StaticResource Chip}" Content="{s:Tr PermKick}" IsChecked="{Binding CanKickBan}" />
+                                    <ToggleButton Style="{StaticResource Chip}" Content="{s:Tr PermChests}" IsChecked="{Binding CanAccessInventories}" />
+                                    <ToggleButton Style="{StaticResource Chip}" Content="{s:Tr PermTerrain}" IsChecked="{Binding CanEditWorld}" />
+                                    <ToggleButton Style="{StaticResource Chip}" Content="{s:Tr PermBuild}" IsChecked="{Binding CanEditBase}" />
+                                    <ToggleButton Style="{StaticResource Chip}" Content="{s:Tr PermExtend}" IsChecked="{Binding CanExtendBase}" />
+                                </WrapPanel>
+
+                                <!-- reserved slots -->
+                                <DockPanel Margin="0,8,0,0">
+                                    <ui:NumberBox DockPanel.Dock="Right" Width="130" Minimum="0" Maximum="16" MaxDecimalPlaces="0" SmallChange="1"
+                                                  Value="{Binding ReservedSlots, Converter={StaticResource IntDbl}, UpdateSourceTrigger=PropertyChanged}"
+                                                  AutomationProperties.Name="{s:Tr GroupsReserved}" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="{s:Tr GroupsReserved}" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="{s:Tr GroupsReservedHint}" Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

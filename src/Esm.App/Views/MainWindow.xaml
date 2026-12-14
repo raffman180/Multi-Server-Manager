@@ -1,0 +1,296 @@
+<ui:FluentWindow x:Class="Esm.App.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:s="clr-namespace:Esm.App.Services"
+                 xmlns:v="clr-namespace:Esm.App.Views"
+                 Title="Multi Server Manager [RM]"
+                 Width="1320" Height="860" MinWidth="1100" MinHeight="720"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 Background="{StaticResource CharcoalBrush}"
+                 Foreground="{StaticResource SmokeBrush}"
+                 FontFamily="{StaticResource UiFont}"
+                 FontSize="14"
+                 Icon="pack://application:,,,/Assets/app.ico">
+
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="48" />
+        </Grid.RowDefinitions>
+
+        <!-- ================= rail ================= -->
+        <Border Grid.RowSpan="2" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,0,12,16">
+                <StackPanel DockPanel.Dock="Top" Margin="12,40,12,16">
+                    <TextBlock Text="Multi Server" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock FontSize="13" Foreground="{StaticResource SmokeMutedBrush}">
+                        <Run Text="Manager" /><Run Text=" · " /><Run Text="[RM]" Foreground="{StaticResource EmberBrush}" FontWeight="SemiBold" />
+                    </TextBlock>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Bottom" Margin="12,0" FontSize="12" Foreground="{StaticResource SmokeMutedBrush}">
+                    <Run Text="v" /><Run Text="{Binding AppVersion, Mode=OneWay}" />
+                </TextBlock>
+
+                <!-- remote access: who is connected / where this window points to -->
+                <DockPanel DockPanel.Dock="Bottom" Margin="12,0,12,10"
+                           Visibility="{Binding RemoteBadgeVisible, Converter={StaticResource Vis}}">
+                    <Ellipse DockPanel.Dock="Left" Width="7" Height="7" VerticalAlignment="Top" Margin="0,6,8,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource SmokeMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RemoteBadgeLive}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource FlameBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <StackPanel>
+                        <TextBlock Text="{Binding RemoteBadgeText}" FontSize="12" Foreground="{StaticResource SmokeDimBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding RemoteBadgeDetail}" FontSize="12" Foreground="{StaticResource SmokeBrush}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding RemoteBadgeDetail, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <DockPanel DockPanel.Dock="Top" Margin="4,0,4,14" Visibility="{Binding IsLocal, Converter={StaticResource Vis}}">
+                    <ui:Button DockPanel.Dock="Right" Style="{StaticResource AshButton}" Padding="8,4" Margin="6,0,0,0" Click="AddProfile"
+                               ToolTip="{s:Tr ProfileAdd}" AutomationProperties.Name="{s:Tr ProfileAdd}">
+                        <ui:SymbolIcon Symbol="Add24" />
+                    </ui:Button>
+                    <ComboBox x:Name="ProfileSelector" DisplayMemberPath="Label" SelectionChanged="ProfileSelectionChanged"
+                              AutomationProperties.Name="{s:Tr ProfileSelector}" />
+                </DockPanel>
+                <Grid>
+                    <StackPanel x:Name="Rail" KeyboardNavigation.DirectionalNavigation="Cycle">
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="dashboard"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=dashboard, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Fire24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavDashboard}" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="players"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=players, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="People24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavPlayers}" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="settings"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=settings, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavSettings}" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="rules"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=rules, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Options24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavRules}" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="groups"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=groups, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Key24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavGroups}" />
+                            <Ellipse Width="7" Height="7" Fill="{StaticResource ShroudBrush}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                     Visibility="{Binding HasAdminPassword, Converter={StaticResource NotVis}}" ToolTip="{s:Tr GroupsNoAdminShort}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="backups"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=backups, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="History24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavBackups}" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="json"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=json, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Code24" Margin="0,0,12,0" /><TextBlock Text="JSON" /></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource RailItem}" GroupName="nav" Command="{Binding NavigateCommand}" CommandParameter="help"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource Eq}, ConverterParameter=help, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="QuestionCircle24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavHelp}" /></StackPanel>
+                    </RadioButton>
+                    </StackPanel>
+                    <StackPanel x:Name="ProfileRail" Visibility="Collapsed" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <RadioButton Style="{StaticResource RailItem}" GroupName="profile-nav" Command="{Binding NavigateCommand}" CommandParameter="dashboard"
+                                     IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=dashboard, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Fire24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavDashboard}" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource RailItem}" GroupName="profile-nav" Command="{Binding NavigateCommand}" CommandParameter="settings"
+                                     IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=settings, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavSettings}" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource RailItem}" GroupName="profile-nav" Command="{Binding NavigateCommand}" CommandParameter="config"
+                                     IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=config, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Code24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr ProfileConfig}" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource RailItem}" GroupName="profile-nav" Command="{Binding NavigateCommand}" CommandParameter="mods"
+                                     IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=mods, Mode=OneWay}"
+                                     Visibility="{Binding HasModsPage, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="PuzzlePiece24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavMods}" /></StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource RailItem}" GroupName="profile-nav" Command="{Binding NavigateCommand}" CommandParameter="backups"
+                                     IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=backups, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="History24" Margin="0,0,12,0" /><TextBlock Text="{s:Tr NavBackups}" /></StackPanel>
+                        </RadioButton>
+                        <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ProfileRemove}" Click="RemoveProfile" IsEnabled="{Binding CanEdit}" Margin="0,14,0,0" />
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= pages (kept alive; only the current one is visible) ================= -->
+        <Grid x:Name="LegacyPages" Grid.Column="1" Margin="0,32,0,0">
+            <v:DashboardPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=dashboard}" />
+            <v:PlayersPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=players}" />
+            <v:SettingsPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=settings}" />
+            <v:RulesPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=rules}" />
+            <v:GroupsPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=groups}" />
+            <v:BackupsPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=backups}" />
+            <v:JsonPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=json}" />
+            <v:HelpPage Visibility="{Binding CurrentPage, Converter={StaticResource PageVis}, ConverterParameter=help}" />
+        </Grid>
+
+        <!-- ================= save bar ================= -->
+        <Border x:Name="LegacySaveBar" Grid.Row="1" Grid.Column="1" Background="{StaticResource CharcoalBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="40,0,24,0">
+            <DockPanel VerticalAlignment="Center" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding PendingServerChanges, Converter={StaticResource Vis}}" Margin="0,0,12,0">
+                        <TextBlock Text="{s:Tr SavePending}" Foreground="{StaticResource ShroudTextBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr SaveRestartNow}" Command="{Binding ApplyAndRestartCommand}" MinHeight="32" Padding="14,4" />
+                    </StackPanel>
+                    <ui:Button x:Name="SaveButton" Style="{StaticResource AshButton}" Command="{Binding SaveCommand}" MinHeight="32" Padding="14,4"
+                               ToolTip="Strg+S">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Save24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr SaveButton}" /></StackPanel>
+                    </ui:Button>
+                </StackPanel>
+                <StackPanel x:Name="SaveState" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:SymbolIcon x:Name="SaveIcon" Symbol="Checkmark24" Margin="0,0,8,0" Foreground="{Binding SaveKind, Converter={StaticResource SaveBrush}}"
+                                   Visibility="{Binding SaveStatus, Converter={StaticResource Vis}}" />
+                    <TextBlock Text="{Binding SaveStatus}" Foreground="{Binding SaveKind, Converter={StaticResource SaveBrush}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{s:Tr SaveHintAuto}" Foreground="{StaticResource SmokeMutedBrush}" VerticalAlignment="Center"
+                               Visibility="{Binding SaveStatus, Converter={StaticResource NotVis}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <v:ProfilePage x:Name="ProfileSurface" Grid.Column="1" Grid.RowSpan="2" Margin="0,32,0,0" Visibility="Collapsed" />
+
+        <!-- ================= remote PC: connect before anything else ================= -->
+        <Border Grid.Column="1" Grid.RowSpan="2" Margin="0,32,0,0" Background="{StaticResource CharcoalBrush}"
+                Visibility="{Binding ShowConnectPanel, Converter={StaticResource Vis}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="40,8,40,32" MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="{s:Tr ConnectTitle}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{s:Tr ConnectLead}" Style="{StaticResource PageLead}" />
+
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding SearchManagersCommand}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ArrowClockwise24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr ConnectSearch}" /></StackPanel>
+                        </ui:Button>
+                        <TextBlock Text="{s:Tr ConnectFound}" Style="{StaticResource SectionTitle}" />
+                    </DockPanel>
+                    <Border Style="{StaticResource RowGroup}">
+                        <Grid MinHeight="64">
+                            <ListBox ItemsSource="{Binding FoundManagers}" SelectedItem="{Binding SelectedManager}" Background="Transparent"
+                                     BorderThickness="0" Margin="8" AutomationProperties.Name="{s:Tr ConnectFound}">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Foreground" Value="{StaticResource SmokeBrush}" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0"
+                                                            CornerRadius="6" Padding="12,6" Margin="0,2">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AshRaisedBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource EmberWashBrush}" />
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource EmberBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="4,6">
+                                            <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Server24" Margin="0,0,14,0" FontSize="20" Foreground="{StaticResource EmberBrush}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Foreground="{StaticResource SmokeMutedBrush}" FontSize="12.5">
+                                                    <Run Text="{Binding Machine, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Address, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{s:Tr ConnectNothing}" Style="{StaticResource RowHint}" Margin="20,16" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Visibility="{Binding FoundNothing, Converter={StaticResource Vis}}" />
+                            <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" HorizontalAlignment="Left" Margin="20,0" Foreground="{StaticResource EmberBrush}"
+                                             Visibility="{Binding Searching, Converter={StaticResource Vis}}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{s:Tr ConnectManual}" Style="{StaticResource SectionTitle}" />
+                    <Border Style="{StaticResource RowGroup}">
+                        <StackPanel>
+                            <v:SettingRow First="True" Header="{s:Tr ConnectAddress}" Description="{s:Tr ConnectAddressHint}">
+                                <ui:TextBox Width="280" Text="{Binding ClientHostInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.178.20"
+                                            AutomationProperties.Name="{s:Tr ConnectAddress}" />
+                            </v:SettingRow>
+                            <v:SettingRow Header="{s:Tr ConnectKey}" Description="{s:Tr ConnectKeyHint}">
+                                <ui:TextBox Width="280" Text="{Binding ClientKeyInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="XXXX-XXXX-XXXX-XXXX"
+                                            FontFamily="{StaticResource MonoFont}" CharacterCasing="Upper" MaxLength="24"
+                                            AutomationProperties.Name="{s:Tr ConnectKey}" />
+                            </v:SettingRow>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                        <ui:Button Style="{StaticResource EmberButton}" Command="{Binding ConnectCommand}" IsDefault="True">
+                            <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="PlugConnected24" Margin="0,0,8,0" /><TextBlock Text="{s:Tr ConnectButton}" /></StackPanel>
+                        </ui:Button>
+                        <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="16,0,0,0" Foreground="{StaticResource EmberBrush}"
+                                         Visibility="{Binding RemoteConnecting, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding RemoteStatus}" TextWrapping="Wrap" Margin="0,12,0,0" MaxWidth="640" HorizontalAlignment="Left"
+                               Visibility="{Binding RemoteStatus, Converter={StaticResource Vis}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource SmokeDimBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RemoteStatusIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource CoalRedTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <ui:Button Style="{StaticResource QuietButton}" Content="{s:Tr ConnectUseLocal}" Command="{Binding SwitchToLocalModeCommand}"
+                               HorizontalAlignment="Left" Margin="-12,40,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ================= title bar, busy veil, dialogs ================= -->
+        <ui:TitleBar Grid.ColumnSpan="2" VerticalAlignment="Top" Title="" ShowHelp="False" Height="32"
+                     ButtonsForeground="{StaticResource SmokeDimBrush}" />
+
+        <Border x:Name="BusyVeil" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#CC161414" Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ui:ProgressRing IsIndeterminate="True" Foreground="{StaticResource EmberBrush}" />
+                <TextBlock x:Name="BusyText" Margin="0,16,0,0" FontSize="16" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <ui:ContentDialogHost x:Name="DialogHost" Grid.RowSpan="2" Grid.ColumnSpan="2" />
+    </Grid>
+</ui:FluentWindow>

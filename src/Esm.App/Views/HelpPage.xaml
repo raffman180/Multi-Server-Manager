@@ -1,0 +1,58 @@
+<UserControl x:Class="Esm.App.Views.HelpPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:s="clr-namespace:Esm.App.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="40,8,40,32" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="{s:Tr NavHelp}" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{s:Tr HelpLead}" Style="{StaticResource PageLead}" />
+
+            <ItemsControl x:Name="SectionList" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
+                            <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse x:Name="Dot" Width="5" Height="5" Fill="{StaticResource EmberBrush}" Margin="2,9,12,0"
+                                                     VerticalAlignment="Top" Visibility="Collapsed" />
+                                            <TextBlock x:Name="Line" Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" LineHeight="22"
+                                                       Foreground="{StaticResource SmokeDimBrush}" />
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Converter={StaticResource IsBullet}}" Value="True">
+                                                <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="Line" Property="Text" Value="{Binding Converter={StaticResource StripBullet}}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Margin="0,32,0,0" Padding="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Foreground="{StaticResource SmokeDimBrush}">
+                        <Run Text="Enshrouded Server Manager" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding AppVersion, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="[RM]" Foreground="{StaticResource EmberBrush}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Text="{s:Tr HelpDisclaimer}" Style="{StaticResource RowHint}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr HelpOpenConfig}" Click="OpenConfigFolder" Margin="0,0,8,0" />
+                        <ui:Button Style="{StaticResource AshButton}" Content="{s:Tr HelpOpenLog}" Click="OpenServerLog"
+                                   Visibility="{Binding IsLocal, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

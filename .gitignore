@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+publish/
+TestResults/
+*.user
+.vs/
+
+# local design tool working files
+.impeccable/
+
+# never commit server data or settings with passwords
+manager_config.json
+server_profiles.json
+servers/
+tools/
