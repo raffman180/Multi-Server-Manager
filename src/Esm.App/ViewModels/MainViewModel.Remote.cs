@@ -348,7 +348,36 @@ public sealed partial class MainViewModel
         o["res"] = ResJson(IsRunning ? _lastRes : null);
         o["backups"] = full ? Wire.Backups(Backups.List(S.BackupDir)) : new JsonArray();
         o["players"] = Wire.Players(Players.Select(p => new OnlinePlayer(p.Name, p.Since)));
+        o["profiles"] = RemoteProfiles();
         return o;
+    }
+
+    /// <summary>The other servers of this manager (Dragonwilds, Minecraft, …); set by the main window, which owns them.</summary>
+    public Func<IReadOnlyList<ProfileViewModel>>? ProfileSource { get; set; }
+
+    JsonArray RemoteProfiles() =>
+        new((ProfileSource?.Invoke() ?? []).Select(p => (JsonNode?)p.RemoteSummary()).ToArray());
+
+    ProfileViewModel FindProfile(JsonObject? a)
+    {
+        var id = Wire.Str(a?["id"]);
+        return (ProfileSource?.Invoke() ?? []).FirstOrDefault(p => p.RemoteId == id)
+            ?? throw new InvalidOperationException(Loc.T("Diesen Server gibt es auf dem Server-PC nicht (mehr).", "This server does not exist on the server PC (any more)."));
+    }
+
+    async Task<JsonNode?> HandleProfileRequestAsync(RpcPeer peer, string op, JsonObject? a)
+    {
+        if (op == "p.list") return RemoteProfiles();
+        var profile = FindProfile(a);
+        return op switch
+        {
+            "p.get" => profile.RemoteSummary(),
+            "p.log" => profile.RemoteLog((int)(Wire.Num(a?["lines"]) ?? 250)),
+            "p.fields" => profile.RemoteFields(withSecrets: IsFull(peer)),
+            "p.save" => profile.RemoteSave(a ?? [], peer.Name),
+            "p.mods" => profile.RemoteMods(),
+            _ => await profile.RemoteCommandAsync(op, a, peer.Name),
+        };
     }
 
     static JsonObject LogLines(IEnumerable<ConsoleLine> lines) => new()
@@ -485,6 +514,7 @@ public sealed partial class MainViewModel
                 return new JsonObject { ["ok"] = ok, ["status"] = status };
             }
             default:
+                if (op.StartsWith("p.", StringComparison.Ordinal)) return await HandleProfileRequestAsync(peer, op, a);
                 throw new InvalidOperationException($"unknown request {op}");
         }
     }

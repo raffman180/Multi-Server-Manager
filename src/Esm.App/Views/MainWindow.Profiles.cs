@@ -34,6 +34,7 @@ public partial class MainWindow
         catch (Exception ex) { _profileLoadError = ex; }
 
         ProfileSelector.ItemsSource = _profiles;
+        _vm.ProfileSource = () => SelectableProfiles;
         _profilesReady = true;
         ProfileSelector.SelectedIndex = 0;
         _profileTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

@@ -32,7 +32,7 @@ public static class RemoteClient
     /// Connects, proves the key and returns once the other manager sent its state.
     /// The caller must start <see cref="RpcPeer.RunAsync"/> after wiring the handlers.
     /// </summary>
-    public static async Task<RemoteConnection> ConnectAsync(string address, int defaultPort, string key, string version, CancellationToken ct = default)
+    public static async Task<RemoteConnection> ConnectAsync(string address, int defaultPort, string key, string version, CancellationToken ct = default, string? machine = null)
     {
         var (host, port) = ParseAddress(address, defaultPort);
         var master = await Task.Run(() => AccessKey.DeriveMaster(key), ct);
@@ -57,7 +57,7 @@ public static class RemoteClient
             try
             {
                 var ch = await SecureChannel.ConnectAsync(tcp.GetStream(), master, hs.Token);
-                var hello = new JsonObject { ["op"] = "hello", ["a"] = new JsonObject { ["machine"] = Environment.MachineName, ["version"] = version } };
+                var hello = new JsonObject { ["op"] = "hello", ["a"] = new JsonObject { ["machine"] = machine ?? Environment.MachineName, ["version"] = version } };
                 await ch.SendAsync(RpcPeer.Encode(hello), hs.Token);
                 var first = await ch.ReceiveAsync(hs.Token) ?? throw new RemoteAuthException();
                 if (JsonNode.Parse(first) is not JsonObject msg || (string?)msg["op"] != "welcome" || msg["a"] is not JsonObject welcome)
@@ -105,7 +105,7 @@ public static class Discovery
     {
         var local = IPAddress.TryParse(bind, out var b) ? b : IPAddress.Any;
         using var udp = new UdpClient(new IPEndPoint(local, 0)) { EnableBroadcast = !IPAddress.IsLoopback(local) };
-        RemoteHost.IgnoreConnReset(udp);
+        Lan.IgnoreConnReset(udp);
         var ask = Encoding.ASCII.GetBytes(RemoteDefaults.DiscoverRequest);
         var targets = IPAddress.IsLoopback(local) ? [new IPEndPoint(IPAddress.Loopback, port)] : Targets(port);
         var found = new Dictionary<string, FoundManager>();
@@ -175,7 +175,7 @@ public static class Discovery
                 }
             }
         }
-        catch (NetworkInformationException) { }
+        catch (Exception e) when (e is NetworkInformationException or PlatformNotSupportedException or SocketException) { /* the plain broadcast still goes out */ }
         return list.DistinctBy(e => e.ToString()).ToList();
     }
 }

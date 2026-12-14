@@ -43,14 +43,32 @@ Bei Minecraft umfasst ein Backup den Ordner aus **level-name**. Separate Paper- 
 
 ## Fernzugriff
 
-Für Enshrouded kann ein anderer PC den Manager fernsteuern (Einstellungen → Fernzugriff), standardmäßig nur im Heimnetz.
+Ein anderer PC oder die Android-App kann den Manager fernsteuern (Einstellungen → Fernzugriff), standardmäßig nur im Heimnetz.
 
 - **Zugänge:** Jede Person bekommt einen eigenen Schlüssel mit „Voller Zugriff“ oder „Nur Starten & Stoppen“. Ein Zugang lässt sich einzeln entfernen.
 - **Internet:** „Auch über das Internet erlauben“ öffnet den Manager für Verbindungen von außen. Dafür muss im Router **TCP 15640** an den Server-PC weitergeleitet sein, und die Firewall-Regel fürs Internet muss angelegt werden. Die Verbindung ist verschlüsselt; nach 8 falschen Schlüsseln wird eine Adresse 5 Minuten gesperrt.
 
+## Android-App
+
+**MultiServerManager.apk** (Android 8 oder neuer) ist eine Fernbedienung für den Manager auf dem Server-PC. Sie zeigt alle Server – Enshrouded und die Profile – mit Status, Laufzeit, CPU/RAM und Live-Protokoll.
+
+- **Steuern:** Starten, Stoppen und Neu starten. Dazu „Jetzt sichern“, die Spielerliste und „Nicht mehr aufs Speichern warten“.
+- **Einstellen:** Mit vollem Zugriff alle Einstellungen eines Profils samt Automatik. Bei Enshrouded außerdem Name, Chat, Tags, Automatik, Backups, Spielregeln, Gruppen-Passwörter und Wiederherstellen. Installierte Mods lassen sich umschalten und aktualisieren.
+- **Mit „Nur Starten & Stoppen“:** Server sehen, starten, stoppen und das Protokoll lesen.
+
+**Einrichten:**
+1. Am Server-PC „Fernzugriff erlauben“ einschalten.
+2. Die APK aufs Handy laden und öffnen. Android fragt einmal, ob die Quelle **unbekannte Apps installieren** darf.
+3. Die App findet den Server-PC im WLAN von selbst. Falls nicht, die Adresse eintippen.
+4. Den Zugangsschlüssel eingeben.
+
+Von unterwegs geht es wie beim PC nur mit „Auch über das Internet erlauben“. Neue Mods installieren, Server einrichten und Pfade ändern geht nur am Server-PC.
+
 ## Build
 
 .NET 10 SDK installieren und **Build.bat** ausführen. Der Build prüft die Tests ohne produktive Spielserver und erzeugt eine eigenständige Windows-x64-EXE in **publish**.
+
+Die Android-App baut **BuildAndroid.bat**. Sie braucht den .NET-Workload `android` (`dotnet workload install android`), das Android-SDK und ein JDK; beides bringen die Android-Werkzeuge von Visual Studio mit. Beim ersten Lauf entsteht ein eigener Signaturschlüssel in `%USERPROFILE%\.esm-android`. Diesen Schlüssel aufheben: Updates der App müssen mit demselben Schlüssel signiert sein.
 
 ## Server-Dokumentation
 

@@ -110,7 +110,7 @@ public sealed class RemoteHost : IDisposable
         try
         {
             _udp = new UdpClient(new IPEndPoint(_bind, _port));
-            IgnoreConnReset(_udp);
+            Lan.IgnoreConnReset(_udp);
         }
         catch (SocketException)
         {
@@ -118,13 +118,6 @@ public sealed class RemoteHost : IDisposable
         }
         _ = AcceptLoopAsync(_listener);
         if (_udp is not null) _ = DiscoveryLoopAsync(_udp);
-    }
-
-    internal static void IgnoreConnReset(UdpClient udp)
-    {
-        // Windows reports ICMP "port unreachable" from earlier sends as an error on the next receive
-        const int SIO_UDP_CONNRESET = -1744830452;
-        try { udp.Client.IOControl(SIO_UDP_CONNRESET, [0, 0, 0, 0], null); } catch (Exception) { /* not supported */ }
     }
 
     /// <summary>Sends an event to the connected PCs (call on the UI thread, see constructor).</summary>

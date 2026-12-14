@@ -304,3 +304,40 @@ public class RemoteWireTests
         Assert.Equal(RemoteDefaults.Port, new ManagerSettings().RemotePort);
     }
 }
+
+public class RemoteAccessRoleTests
+{
+    [Theory]
+    [InlineData("p.list")]
+    [InlineData("p.log")]
+    [InlineData("p.start")]
+    [InlineData("p.stop")]
+    [InlineData("p.restart")]
+    [InlineData("p.skip")]
+    [InlineData("players")]
+    public void Operator_MayWatchAndControlEveryServer(string op) =>
+        Assert.True(new RemoteAccess("a", "Mitspieler", "KEY", RemoteRole.Operator).May(op));
+
+    [Theory]
+    [InlineData("p.fields")]
+    [InlineData("p.save")]
+    [InlineData("p.mods")]
+    [InlineData("p.mod.toggle")]
+    [InlineData("p.mods.update")]
+    [InlineData("p.backup")]
+    [InlineData("settings.save")]
+    [InlineData("backup.delete")]
+    public void Operator_MayNotChangeSettingsModsOrBackups(string op) =>
+        Assert.False(new RemoteAccess("a", "Mitspieler", "KEY", RemoteRole.Operator).May(op));
+
+    [Fact]
+    public void Full_MayDoEverything() =>
+        Assert.True(new RemoteAccess(RemoteAccess.OwnerId, "Owner", "KEY", RemoteRole.Full).May("p.save"));
+
+    [Fact]
+    public void IgnoreConnReset_DoesNotThrow()
+    {
+        using var udp = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        Lan.IgnoreConnReset(udp);
+    }
+}

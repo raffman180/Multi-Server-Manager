@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Android remote control for the Multi Server Manager. Build with BuildAndroid.bat (needs the .NET "android" workload). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Esm.Mobile</RootNamespace>
+    <AssemblyName>MultiServerManager</AssemblyName>
+    <ApplicationId>io.github.raffman180.multiservermanager</ApplicationId>
+    <ApplicationTitle>Multi Server Manager</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <Version>1.0.0</Version>
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <NoWarn>$(NoWarn);CA1416;CA1422;XA4218</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidLinkMode>SdkOnly</AndroidLinkMode>
+    <AndroidUseAapt2>true</AndroidUseAapt2>
+    <AndroidCreatePackagePerAbi>false</AndroidCreatePackagePerAbi>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- The connection code is shared with the Windows manager, so both always speak the same protocol. -->
+  <ItemGroup>
+    <Compile Include="..\Esm.Core\Remote\SecureChannel.cs" Link="Shared\SecureChannel.cs" />
+    <Compile Include="..\Esm.Core\Remote\RpcPeer.cs" Link="Shared\RpcPeer.cs" />
+    <Compile Include="..\Esm.Core\Remote\RemoteClient.cs" Link="Shared\RemoteClient.cs" />
+    <Compile Include="..\Esm.Core\Remote\RemoteAccess.cs" Link="Shared\RemoteAccess.cs" />
+    <Compile Include="..\Esm.Core\GameData.cs" Link="Shared\GameData.cs" />
+  </ItemGroup>
+
+</Project>

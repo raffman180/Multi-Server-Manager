@@ -43,6 +43,14 @@ public static class AccessKey
 /// <summary>Only the home network may connect: private, link-local and loopback addresses.</summary>
 public static class Lan
 {
+    /// <summary>Windows reports ICMP "port unreachable" from earlier sends as an error on the next receive; switch that off.</summary>
+    public static void IgnoreConnReset(UdpClient udp)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const int SIO_UDP_CONNRESET = -1744830452;
+        try { udp.Client.IOControl(SIO_UDP_CONNRESET, [0, 0, 0, 0], null); } catch (Exception) { /* not supported */ }
+    }
+
     public static bool IsLocal(IPAddress ip)
     {
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();

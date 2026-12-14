@@ -16,7 +16,8 @@ public sealed record RemoteAccess(string Id, string Name, string Key, RemoteRole
     /// <summary>Id of the main key (always full access).</summary>
     public const string OwnerId = "owner";
 
-    static readonly HashSet<string> OperatorRequests = ["ping", "start", "stop", "restart", "players"];
+    static readonly HashSet<string> OperatorRequests =
+        ["ping", "start", "stop", "restart", "players", "p.list", "p.log", "p.start", "p.stop", "p.restart", "p.skip"];
 
     /// <summary>Whether a request may be answered for this access.</summary>
     public bool May(string op) => Role == RemoteRole.Full || OperatorRequests.Contains(op);
