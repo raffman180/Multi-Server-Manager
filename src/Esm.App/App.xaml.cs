@@ -130,6 +130,13 @@ public partial class App : Application
     async Task ExitCoreAsync()
     {
         if (_vm is null || _exiting) return;
+        if (_vm.UpdateGameCommand.IsRunning)
+        {
+            ShowWindow();
+            await _window!.InfoAsync(Loc.T("Update läuft", "Update in progress"),
+                Loc.T("Bitte warte, bis das Serverupdate abgeschlossen ist.", "Please wait for the server update to finish."));
+            return;
+        }
         if (_vm.IsClient) await _vm.FlushSaveAsync(); // the server keeps running on the server PC
         else _vm.FlushSave();
         if (_vm.IsLocal && (_vm.Server.IsRunning || _vm.Server.IsBusy))

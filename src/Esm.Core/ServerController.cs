@@ -88,6 +88,45 @@ public sealed partial class ServerController : IServerControl
     bool German => _settings().German;
     void Write(LogKind kind, string de, string en) => Log?.Invoke(new LogEntry(DateTime.Now, kind, German ? de : en));
 
+    /// <summary>Manual dashboard update, independent of the update-on-start setting.</summary>
+    public async Task<string> UpdateGameAsync(IProgress<string> output)
+    {
+        var s = _settings();
+        var target = s.InstallDir.Trim();
+        var steam = s.SteamCmdPath.Trim();
+        var exe = Path.Combine(target, GameData.ServerExeName);
+        if (!File.Exists(steam))
+            throw new FileNotFoundException(Text.T("Wähle SteamCMD unter Einstellungen → Pfade.", "Select SteamCMD in Settings → Paths."));
+        if (target.Length == 0 || !File.Exists(exe) || !string.Equals(Path.GetFullPath(exe), Path.GetFullPath(s.ExePath), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Text.T("Prüfe den Serverordner und die EXE unter Einstellungen → Pfade.",
+                "Check the server folder and executable in Settings → Paths."));
+
+        void EnsureOffline()
+        {
+            if (IsRunning || Closing || ProcessTools.FindServerPids().Count != 0)
+                throw new InvalidOperationException(Text.T("Stoppe zuerst den Enshrouded-Server.", "Stop the Enshrouded server first."));
+        }
+
+        lock (_gate)
+        {
+            if (IsBusy) throw new InvalidOperationException(Text.T("Server beschäftigt.", "Server busy."));
+            EnsureOffline();
+            SetState(ServerState.Updating);
+        }
+        try
+        {
+            var world = s.SavegameDir;
+            var storage = s.BackupDir;
+            output.Report(Text.T("Spielstände werden gesichert …", "Backing up saves …"));
+            if (await Task.Run(() => ProfileBackups.Create(world, storage, "preupdate")) is { } path)
+                BackupCreated?.Invoke(path);
+            var result = await SteamCmd.UpdateInstalledAsync(steam, target, GameData.AppId, null, EnsureOffline, output);
+            if (!File.Exists(exe)) throw new FileNotFoundException(GameData.ServerExeName);
+            return result;
+        }
+        finally { SetState(ServerState.Offline); }
+    }
+
     // ---------------------------------------------------------------- start
 
     /// <summary>
@@ -137,6 +176,8 @@ public sealed partial class ServerController : IServerControl
             _adminPwConfirmed = true;
         }
 
+        // A manual update may have started while a start prompt was open.
+        if (IsRunning || IsBusy || Closing) return false;
         _stopRequested = false;
         if (s.AutoUpdateGame)
         {

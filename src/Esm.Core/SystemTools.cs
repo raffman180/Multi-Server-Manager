@@ -35,12 +35,55 @@ public static class SteamCmd
         CancellationToken ct = default, string? branch = null, IProgress<string>? output = null)
     {
         await Gate.WaitAsync(ct);
-        try { return await RunUpdateAsync(steamCmdExe, targetDir, appId, showWindow, ct, branch, output); }
+        try { return await RunUpdateAsync(steamCmdExe, targetDir, appId, showWindow, ct, branch, output, validate: true); }
         finally { Gate.Release(); }
     }
 
+    /// <summary>Incremental update. Check again after waiting for other installations or Workshop downloads.</summary>
+    public static async Task<string> UpdateInstalledAsync(string steamCmdExe, string targetDir, string appId,
+        string? branch, Action ensureOffline, IProgress<string> output)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            ensureOffline();
+            var result = new UpdateOutput(appId, output);
+            var code = await RunUpdateAsync(steamCmdExe, targetDir, appId, false, default, branch, result, validate: false);
+            return result.CompletionMessage(code);
+        }
+        finally { Gate.Release(); }
+    }
+
+    // Read the result synchronously on the stream readers, even if the UI hasn't processed its progress queue yet.
+    internal sealed class UpdateOutput(string appId, IProgress<string> output) : IProgress<string>
+    {
+        string? _error;
+        bool _success, _unchanged;
+
+        public void Report(string line)
+        {
+            output.Report(line);
+            if (line.StartsWith("ERROR!", StringComparison.OrdinalIgnoreCase)) _error = line;
+            if (!line.Contains($"Success! App '{appId}'", StringComparison.OrdinalIgnoreCase)) return;
+            _success = true;
+            if (line.Contains("already up to date", StringComparison.OrdinalIgnoreCase)) _unchanged = true;
+        }
+
+        public string CompletionMessage(int code)
+        {
+            if (_error is not null) throw new InvalidOperationException(_error);
+            if (code != 0) throw new InvalidOperationException($"SteamCMD: {code}");
+            if (!_success) throw new InvalidOperationException(Text.T(
+                "SteamCMD hat das Update nicht bestätigt. Prüfe das Protokoll.",
+                "SteamCMD did not confirm the update. Check the log."));
+            return _unchanged
+                ? Text.T("Der Server ist bereits aktuell.", "The server is already up to date.")
+                : Text.T("Server aktualisiert. Du kannst ihn jetzt starten.", "Server updated. You can start it now.");
+        }
+    }
+
     static async Task<int> RunUpdateAsync(string steamCmdExe, string targetDir, string appId, bool showWindow,
-        CancellationToken ct, string? branch, IProgress<string>? output)
+        CancellationToken ct, string? branch, IProgress<string>? output, bool validate)
     {
         var path = Path.GetFullPath(steamCmdExe);
         var psi = new ProcessStartInfo(path)
@@ -58,7 +101,7 @@ public static class SteamCmd
             psi.ArgumentList.Add("-beta");
             psi.ArgumentList.Add(branch);
         }
-        psi.ArgumentList.Add("validate");
+        if (validate) psi.ArgumentList.Add("validate");
         psi.ArgumentList.Add("+quit");
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("SteamCMD did not start.");
         if (output is null)

@@ -147,6 +147,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
     /// <summary>Games whose log confirms each save (Dragonwilds autosave, Minecraft save-all).</summary>
     public bool ShowsSaves => IsDragonwilds || IsMinecraft;
     public bool CanInstall => Profile.Definition.SteamId is not null || IsMinecraft;
+    public bool ShowGameUpdate => CanInstall && !Profile.InstallPending;
     public bool HasGuide => Profile.Definition.Guide is not null;
     public bool CanEdit => !Busy && !Running;
     public bool CanEditAutomation => !Busy;
@@ -159,7 +160,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
     public bool Installing => State == ServerState.Updating;
     public string StateText => Stuck && Running ? Loc.T("Läuft weiter", "Still running") : State switch
     {
-        ServerState.Updating => Loc.T("Installation läuft", "Installing"),
+        ServerState.Updating => ShowGameUpdate ? Loc.T("Update läuft", "Updating") : Loc.T("Installation läuft", "Installing"),
         ServerState.Starting => Loc.T("Wird gestartet", "Starting"),
         ServerState.Online => Loc.T("Prozess läuft", "Process running"),
         ServerState.Stopping => Loc.T("Wird gestoppt", "Stopping"),
@@ -448,32 +449,48 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
     });
 
     [RelayCommand]
-    Task Install() => RunAsync(async () =>
+    Task Install() => InstallOrUpdateAsync(update: false);
+
+    [RelayCommand]
+    Task UpdateGame() => InstallOrUpdateAsync(update: true);
+
+    Task InstallOrUpdateAsync(bool update) => RunAsync(async () =>
     {
+        if (update && !ShowGameUpdate) return;
         EnsureOffline();
         RequireSavedSettings();
+        if (update)
+        {
+            var file = IsMinecraft ? GameProfiles.LocalPath(Profile.Folder, Profile.Jar)
+                                   : GameProfiles.ExecutableFor(Profile with { Executable = "" });
+            if (!File.Exists(file))
+                throw new FileNotFoundException(Loc.T("Serverdatei fehlt. Wähle in den Einstellungen „Installieren / aktualisieren“.",
+                    "Server file missing. Choose “Install / update” in Settings."));
+            _wantRunning = false;
+            _crashRestartAt = null;
+        }
         var initialInstall = Profile.InstallPending;
         State = ServerState.Updating;
 
         if (Profile.Definition.SteamId is { } app)
         {
-            await InstallSteamAsync(app, initialInstall);
+            await InstallSteamAsync(app, initialInstall, update);
             return;
         }
 
         if (!IsMinecraft) return;
-        await InstallMinecraftAsync(initialInstall);
+        await InstallMinecraftAsync(initialInstall, update);
     });
 
     /// <summary>
     /// Installs the chosen server type (Vanilla, Paper, Fabric, NeoForge, Forge) for the chosen Minecraft version into the server folder.
     /// World, settings, EULA, mods and plugins stay; on an existing server a backup is made first.
     /// </summary>
-    async Task InstallMinecraftAsync(bool initialInstall)
+    async Task InstallMinecraftAsync(bool initialInstall, bool update)
     {
         var loader = MinecraftLoaders.Of(Profile);
         Report(Loc.T("Minecraft-Version wird ermittelt …", "Looking up the Minecraft release …"));
-        var release = await MinecraftDownload.ResolveAsync(Profile.MinecraftVersion);
+        var release = await MinecraftDownload.ResolveAsync(update ? "" : Profile.MinecraftVersion);
         LoaderRelease? loaderRelease = loader == MinecraftLoader.Vanilla ? null : await MinecraftLoaders.ResolveAsync(loader, release.Version);
         var label = loaderRelease is null ? $"Minecraft {release.Version}" : $"{loader} {loaderRelease.LoaderVersion} · Minecraft {release.Version}";
 
@@ -481,12 +498,19 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
         {
             var current = MinecraftLoaders.Detect(Profile.Folder, Profile.Jar);
             var switching = current != loader;
-            if (!await _dialogs.ConfirmAsync(Loc.T("Minecraft installieren", "Install Minecraft"),
-                    Loc.T($"{label} installieren? Welt, Einstellungen, Mods und Plugins bleiben; vorher wird gesichert." +
+            var warning = update ? Loc.T("Prüfe, ob deine Mods und Plugins die neue Version unterstützen. ",
+                "Check that your mods and plugins support the new version. ") : "";
+            if (!await _dialogs.ConfirmAsync(update ? Loc.T("Minecraft aktualisieren", "Update Minecraft") : Loc.T("Minecraft installieren", "Install Minecraft"),
+                    warning + Loc.T($"{label} installieren? Welt, Einstellungen, Mods und Plugins bleiben; vorher wird gesichert." +
                           (switching ? $" Der Server wechselt von {current} zu {loader}: Mods oder Plugins für {current} laufen danach nicht mehr." : ""),
                         $"Install {label}? World, settings, mods and plugins stay; a backup is made first." +
                           (switching ? $" The server switches from {current} to {loader}: mods or plugins made for {current} stop working." : "")),
-                    Loc.T("Installieren", "Install"), Loc.T("Abbrechen", "Cancel"))) return;
+                    update ? Loc.T("Aktualisieren", "Update") : Loc.T("Installieren", "Install"), Loc.T("Abbrechen", "Cancel")))
+            {
+                Report(Loc.T("Abgebrochen.", "Cancelled."));
+                return;
+            }
+            EnsureOffline();
             if (BackupPaths() is { } paths && Directory.Exists(paths.World))
             {
                 Report(Loc.T("Sicherung vor der Installation …", "Backup before installing …"));
@@ -502,6 +526,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
             java = await PortableJava.EnsureAsync(_managerFolder, release.JavaMajor);
         }
 
+        EnsureOffline();
         var profile = Profile with { MinecraftVersion = release.Version, Java = java, ServerType = loader.ToString() };
         if (loaderRelease is null)
         {
@@ -512,6 +537,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
             var staged = target + ".new";
             if (File.Exists(staged)) File.Delete(staged);
             await MinecraftDownload.DownloadAsync(staged, release, resume: false);
+            EnsureOffline();
             File.Move(staged, target, overwrite: true);
             profile = profile with { Jar = jar, UseJavaArgsFile = false };
         }
@@ -557,11 +583,11 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
         GameConfig.WriteAtomic(path, text.TrimEnd() + (text.Length > 0 ? "\r\n" : "") + $"-Xmx{megabytes}M\r\n");
     }
 
-    async Task InstallSteamAsync(string app, bool initialInstall)
+    async Task InstallSteamAsync(string app, bool initialInstall, bool update)
     {
         var edition = Profile.Game == ProfileGame.ConanExiles ? GameProfiles.Read(Profile, "Edition") : null;
         var title = edition is null ? "SteamCMD" : $"SteamCMD · Conan Exiles {edition}";
-        if (!initialInstall && !await _dialogs.ConfirmAsync(title,
+        if (!initialInstall && !update && !await _dialogs.ConfirmAsync(title,
             Loc.T("SteamCMD installiert oder aktualisiert den Server im gewählten Ordner. Prüfe bei einem bestehenden Server vorher die Spielversion und das Backup.",
                 "SteamCMD installs or updates the server in the selected folder. For an existing server, check the game version and backup first."),
             Loc.T("Fortfahren", "Continue"), Loc.T("Abbrechen", "Cancel"))) return;
@@ -570,12 +596,15 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
 
         if (!initialInstall && BackupPaths() is { } paths)
         {
+            EnsureOffline();
+            Report(Loc.T("Spielstände werden gesichert …", "Backing up saves …"));
             await Task.Run(() => ProfileBackups.Create(paths.World, paths.Storage, "preupdate"));
             RefreshBackups();
         }
 
         var branch = edition switch { "Legacy" => "conan-exiles-legacy", "Enhanced" => "public", _ => null };
-        Report(Loc.T($"{Game} wird über SteamCMD installiert …", $"Installing {Game} with SteamCMD …"));
+        Report(update ? Loc.T($"SteamCMD sucht nach Updates für {Game} …", $"Checking for {Game} updates via SteamCMD …")
+                      : Loc.T($"{Game} wird über SteamCMD installiert …", $"Installing {Game} with SteamCMD …"));
         string? steamError = null;
         var output = new Progress<string>(line =>
         {
@@ -583,13 +612,24 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
             if (line.StartsWith("ERROR!", StringComparison.OrdinalIgnoreCase)) steamError = line;
             if (Installing && line.StartsWith("Update state", StringComparison.OrdinalIgnoreCase)) Report(line);
         });
-        var exitCode = await SteamCmd.AppUpdateAsync(steam, Profile.Folder, app, showWindow: false, branch: branch, output: output);
-        if (exitCode != 0) throw new InvalidOperationException(steamError ?? $"SteamCMD: {exitCode}");
+        string? result = null;
+        if (update)
+            result = await SteamCmd.UpdateInstalledAsync(steam, Profile.Folder, app, branch, EnsureOffline, output);
+        else
+        {
+            var exitCode = await SteamCmd.AppUpdateAsync(steam, Profile.Folder, app, showWindow: false, branch: branch, output: output);
+            if (exitCode != 0) throw new InvalidOperationException(steamError ?? $"SteamCMD: {exitCode}");
+        }
         if (GameProfiles.ExecutableFor(Profile with { Executable = "" }) is not { } executable || !File.Exists(executable))
             throw new FileNotFoundException(Loc.T("SteamCMD hat keine startbare Serverdatei installiert.", "SteamCMD did not install a server executable."));
 
-        if (initialInstall)
-            FinishInitialInstall(Profile);
+        if (result is not null)
+        {
+            Append(result);
+            Report(result);
+            return;
+        }
+        if (initialInstall) FinishInitialInstall(Profile);
         Report(initialInstall && Profile.Game == ProfileGame.Dragonwilds
             ? Loc.T("Installiert. Trage vor dem Start deine Spieler-ID als Besitzer-ID ein.",
                 "Installed. Enter your Player ID as the owner ID before starting.")
@@ -626,6 +666,7 @@ public sealed partial class ProfileViewModel : ObservableObject, IDisposable
         Profile = profile;
         Draft = Copy(Profile);
         OnPropertyChanged(nameof(CanStart));
+        OnPropertyChanged(nameof(ShowGameUpdate));
     }
 
     [RelayCommand]

@@ -11,6 +11,14 @@ Windows-Manager für Enshrouded, RuneScape: Dragonwilds, Conan Exiles, Minecraft
 
 Beende eine zuvor geöffnete Ausgabe des Managers über das Symbol im Infobereich, bevor du die neue EXE im selben Ordner startest. Die Einzelinstanz gilt pro Konfigurationsordner.
 
+## Spielserver aktualisieren
+
+Wähle am Server-PC das Profil, stoppe den Server und klicke in der **Übersicht** neben **Starten** auf **Server aktualisieren**. Der Manager sichert vorhandene Spielstände vor dem Update. Fortschritt und Ergebnis siehst du im Protokoll oder in der Statuszeile. Der Server bleibt aus, bis du ihn startest.
+
+- **Dragonwilds, Conan Exiles, Soulmask und Enshrouded** erhalten Updates über SteamCMD. Bei Conan gilt die im Profil gespeicherte Edition. Für Enshrouded muss SteamCMD unter **Einstellungen → Pfade** eingerichtet sein.
+- **Minecraft Java** zeigt die neueste stabile Minecraft-Version für den gewählten Servertyp vor der Bestätigung an. Prüfe vorher die Kompatibilität deiner Mods und Plugins. Für eine bestimmte Version nutze **Einstellungen → Installieren / aktualisieren**.
+- Bei einem **eigenen Server** ohne bekannten Updateweg ist der Knopf ausgeblendet.
+
 | Spiel | Installation und Einstellungen |
 | --- | --- |
 | Enshrouded | Vorhandene Seiten für SteamCMD, Spielregeln, Gruppen, Spieler, JSON und Backups. |

@@ -134,7 +134,7 @@ public sealed partial class MainViewModel : ObservableObject, IStartPrompts
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOffline), nameof(IsRunning), nameof(IsOnline), nameof(StatusText), nameof(CanEditFiles))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(RestartCommand), nameof(RestoreBackupCommand),
-        nameof(SaveJsonCommand), nameof(InstallServerCommand), nameof(RefreshPlayersCommand))]
+        nameof(SaveJsonCommand), nameof(InstallServerCommand), nameof(UpdateGameCommand), nameof(RefreshPlayersCommand))]
     private ServerState _state = ServerState.Offline;
 
     public bool IsOffline => State == ServerState.Offline;
@@ -145,7 +145,7 @@ public sealed partial class MainViewModel : ObservableObject, IStartPrompts
     public string StatusText => State switch
     {
         ServerState.Offline => Loc.T("Aus", "Offline"),
-        ServerState.Updating => Loc.T("Aktualisiert", "Updating"),
+        ServerState.Updating => Loc.T("Update läuft", "Updating"),
         ServerState.Starting => Loc.T("Startet", "Starting"),
         ServerState.Online => Loc.T("Online", "Online"),
         ServerState.Stopping => Loc.T("Speichert", "Saving"),
@@ -1045,7 +1045,7 @@ public sealed partial class MainViewModel : ObservableObject, IStartPrompts
 
     [ObservableProperty] private bool _isSetupComplete;
     [ObservableProperty] private bool _steamCmdFound;
-    [ObservableProperty] private bool _serverFound;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowGameUpdate))] private bool _serverFound;
     [ObservableProperty] private bool _setupBusy;
     [ObservableProperty] private string _setupStatus = "";
 
@@ -1120,6 +1120,30 @@ public sealed partial class MainViewModel : ObservableObject, IStartPrompts
     }
 
     bool CanInstall() => IsOffline && !SetupBusy && !IsClient;
+    public bool ShowGameUpdate => ServerFound && IsLocal;
+
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private async Task UpdateGameAsync()
+    {
+        if (!ShowGameUpdate || !CanInstall() || _localServer is null) return;
+        SetupBusy = true;
+        try
+        {
+            var output = new Progress<string>(line => AddConsole(LogKind.System, line));
+            SetupStatus = await _localServer.UpdateGameAsync(output);
+            AddConsole(LogKind.System, SetupStatus);
+        }
+        catch (Exception ex)
+        {
+            SetupStatus = ex.Message;
+            AddConsole(LogKind.Error, SetupStatus);
+        }
+        finally
+        {
+            SetupBusy = false;
+            UpdateSetupState();
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private async Task InstallServerAsync()
@@ -1164,7 +1188,11 @@ public sealed partial class MainViewModel : ObservableObject, IStartPrompts
         }
     }
 
-    partial void OnSetupBusyChanged(bool value) => InstallServerCommand.NotifyCanExecuteChanged();
+    partial void OnSetupBusyChanged(bool value)
+    {
+        InstallServerCommand.NotifyCanExecuteChanged();
+        UpdateGameCommand.NotifyCanExecuteChanged();
+    }
 
     [ObservableProperty] private bool? _firewallRuleExists;
 
